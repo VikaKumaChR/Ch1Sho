@@ -4,19 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import com.ch1sho.app.ui.theme.Ch1ShoTheme
-import com.ch1sho.app.ui.theme.StageSchemes
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ch1sho.app.ui.Ch1ShoRoot
 
+/** 單一 Activity：邊到邊顯示（edge-to-edge），畫面都在 Compose 裡（ui/App.kt） */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent {
-            Ch1ShoTheme(StageSchemes.S0) {
-                Text(getString(R.string.app_name), style = MaterialTheme.typography.displaySmall)
-            }
-        }
+        setContent { Ch1ShoRoot(viewModel<AppViewModel>()) }
     }
 }

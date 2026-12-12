@@ -1,4 +1,235 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  介面文字（简体中文、大陆用语），照小程序定稿的文案（Widget/miniprogram/pages、components）。
+  标了「平台」的几条：原文写的是微信、小程序或云端提醒，在 Android 上不成立，只换掉平台用语（README「平台文案对照」）。
+  卡片、小测、出处、开场的文字在 content_*.xml（tools/import_content.mjs 原样产生）。
+-->
 <resources>
     <string name="app_name">齿守</string>
+
+    <!-- 导航栏 -->
+    <string name="tab_today">今天</string>
+    <string name="tab_calendar">日历</string>
+    <string name="tab_me">我的</string>
+    <string name="back">返回</string>
+    <string name="close">关闭</string>
+    <string name="cancel">取消</string>
+    <string name="confirm">确定</string>
+
+    <!-- 日期 -->
+    <string name="month_day">%1$d月%2$d日</string>
+    <string name="date_with_weekday">%1$s 周%2$s</string>
+    <string name="weekday_chars">日一二三四五六</string>
+
+    <!-- 每日阶段 -->
+    <string name="stage_morning">早上刷牙</string>
+    <string name="stage_midday">午间刷牙</string>
+    <string name="stage_bedtime">睡前刷牙</string>
+    <string name="stage_late">熬夜后护理</string>
+    <string name="sub_morning">满两分钟，用含氟牙膏</string>
+    <string name="sub_midday">午饭后，满两分钟</string>
+    <string name="sub_bedtime">刷完只喝白开水，直到睡着</string>
+    <string name="sub_late">真正睡前再刷一次</string>
+
+    <!-- 今天 -->
+    <string name="first_brush_title">第一次刷牙</string>
+    <string name="first_today_morning">今早 %1$s</string>
+    <string name="first_tomorrow_morning">明早 %1$s</string>
+    <string name="first_tonight">今晚 %1$s</string>
+    <string name="btn_brush_now">现在刷</string>
+    <string name="btn_start_brush">开始刷</string>
+    <string name="btn_again">再刷一次</string>
+    <string name="diet_title">甜饮和甜食</string>
+    <string name="diet_today">今天：甜饮 %1$d 杯，甜食 %2$d 次</string>
+    <string name="diet_today_none">今天还没有记录</string>
+    <string name="btn_log_drink">记一杯甜饮</string>
+    <string name="btn_log_sweet">记一次甜食</string>
+    <string name="snack_logged_after_brush">记下了。吃完先漱口，睡前再刷一次牙</string>
+    <string name="snack_logged_sweet">记下了一次甜食</string>
+    <string name="snack_logged_drink">记下了一杯甜饮</string>
+    <string name="action_undo">撤销</string>
+    <string name="snack_good_night">晚安，牙齿也下班了</string>
+    <string name="snack_see_you_later">好，晚点见</string>
+
+    <!-- 早上补问昨晚 -->
+    <string name="recall_title">先记一下昨晚</string>
+    <string name="recall_question">昨晚刷完最后一次牙后，只喝了白开水吗？</string>
+    <string name="recall_water">是，只喝了白开水</string>
+    <string name="recall_other">吃了或喝了别的</string>
+    <string name="recall_unknown">记不清了</string>
+
+    <!-- 第一次记甜的 -->
+    <string name="sugar_intro_title">为什么要记甜的？</string>
+    <string name="sugar_intro_body">经常吃太多高糖的东西、喝太多碳酸饮料，会引起蛀牙或牙齿敏感。记下来，就能看到自己一天喝了几杯、吃了几次。</string>
+    <!-- 平台：原文「只存在这台手机的微信里」 -->
+    <string name="sugar_intro_note">记录只存在这台手机里，随时可以在“我的”里删除。</string>
+    <string name="sugar_intro_ok">记下这一笔</string>
+    <string name="sugar_intro_cancel">先不记</string>
+
+    <!-- 睡前：只喝白开水？→ 今晚会熬夜吗？ -->
+    <string name="bed_water_title">到睡着前，只喝白开水？</string>
+    <string name="bed_water_yes">好，只喝白开水</string>
+    <string name="bed_water_maybe">可能还会吃点东西</string>
+    <string name="bed_eat_title">那就吃完再刷一次</string>
+    <string name="bed_eat_body">晚上刷完牙，最好就不再吃东西了。真要吃的话，吃完先漱口，睡前再刷一次牙。</string>
+    <string name="bed_eat_ok">知道了</string>
+    <string name="bed_late_title">今晚会熬夜吗？</string>
+    <string name="bed_late_yes">会</string>
+    <string name="bed_late_no">不会</string>
+
+    <!-- 补记 -->
+    <string name="backfill_title">补记：%1$s</string>
+    <string name="backfill_body">刷过了只是忘了记，没关系。这次会标注为“补记”。</string>
+    <string name="backfill_check">这次刷满两分钟了</string>
+    <string name="backfill_confirm_wait">确定（%1$d）</string>
+
+    <!-- 刷牙计时 -->
+    <string name="brush_title">刷牙</string>
+    <string name="brush_ready">准备好牙刷</string>
+    <string name="zone_to">换到%1$s</string>
+    <string-array name="zones">
+        <item>右上</item>
+        <item>右下</item>
+        <item>左下</item>
+        <item>左上</item>
+    </string-array>
+    <string name="brush_done_early">已经很棒了！</string>
+    <string name="brush_early_note">没满两分钟的这次先不算进打卡。</string>
+    <string name="dyk_label">你知道吗</string>
+    <string name="dyk_try">今天可以试试：</string>
+    <string name="dyk_more">……</string>
+    <string name="btn_start_two_min">开始两分钟</string>
+    <string name="btn_already">我已经刷过了</string>
+    <string name="btn_later_continue">稍后再刷，先继续</string>
+    <string name="btn_pause">暂停</string>
+    <string name="btn_stop_early">这次先到这</string>
+    <string name="btn_resume">继续</string>
+    <string name="btn_continue">继续</string>
+    <string name="btn_back_today">回到今天</string>
+
+    <!-- 日历 -->
+    <string name="month_title">%1$d年%2$d月</string>
+    <string name="prev_month">上个月</string>
+    <string name="next_month">下个月</string>
+    <string name="calendar_weekdays">一二三四五六日</string>
+    <string name="night_label">刷完最后一次牙后只喝白开水</string>
+    <string name="night_label_value">刷完最后一次牙后只喝白开水：%1$s</string>
+    <string name="night_done">做到了</string>
+    <string name="night_other">这晚没做到</string>
+    <string name="night_unknown">记不清</string>
+    <string name="night_none">未记录</string>
+    <string name="chip_done">做到了</string>
+    <string name="chip_not">没做到</string>
+    <string name="chip_unknown">记不清</string>
+    <string name="sugar_label_value">甜饮和甜食：%1$s</string>
+    <string name="sugar_day">甜饮 %1$d 杯，甜食 %2$d 次</string>
+    <string name="sugar_day_none">没有记录</string>
+    <string name="note_backfill">补记</string>
+
+    <!-- 卡册 -->
+    <string name="cards_title">卡册</string>
+    <string name="cards_empty">这里还空着</string>
+    <string name="card_label">你知道吗 · %1$s</string>
+    <string name="today_try">今天可以试试</string>
+    <string name="source_short">来源：%1$s</string>
+    <string name="source_item">%1$s · %2$d</string>
+    <string name="source_join">；</string>
+    <string name="source_title">来源</string>
+    <string name="source_group">%1$s · %2$d · %3$s</string>
+    <string name="source_part">%1$s：</string>
+    <string name="copy_link">复制链接</string>
+    <!-- 平台：Android 12 以下复制后没有系统提示，用这句（微信 setClipboardData 自带的提示文字） -->
+    <string name="copied">内容已复制</string>
+
+    <!-- 我的 -->
+    <string name="me_cards_count">已收集 %1$d/%2$d 张“你知道吗”</string>
+    <string name="me_rhythm">作息</string>
+    <string name="wake">起床</string>
+    <string name="bed">入睡</string>
+    <string name="me_review">2 周回顾</string>
+    <string name="me_adjust">调整牙齿卫生状况</string>
+    <string name="me_adjust_sub">修改护牙小测的答案，打卡记录不变</string>
+    <string name="me_data">数据</string>
+    <!-- 平台：原文「…只存在这台手机的微信里。开通提醒后，只有提醒时间和剩余提醒次数会存在云端。」Android 没有云端 -->
+    <string name="me_data_body">打卡记录、每晚记录、甜饮甜食记录和问卷答案只存在这台手机里。</string>
+    <!-- 平台：原文「换手机或删除小程序后…」 -->
+    <string name="me_data_note">换手机或卸载齿守后，本机的记录不会跟着走。</string>
+    <string name="me_delete">初始化并删除所有数据</string>
+    <!-- 平台：原文「齿守 Phase 01 · …」 -->
+    <string name="me_footer">齿守 Phase 02 · 帮你养成习惯，不提供诊断</string>
+    <string name="delete_title">初始化并删除所有数据？</string>
+    <!-- 平台：原文多一句「开通了提醒的话，也会删除云端的提醒时间」，「作息与提醒设置」改成「作息设置」（Android 没有提醒设置） -->
+    <string name="delete_body">会删除这台手机上的打卡记录、每晚记录、甜饮甜食记录、护牙小测答案、作息设置和卡册。删除后不能恢复，之后从开场重新开始。</string>
+    <string name="delete_confirm">删除</string>
+    <string name="delete_cancel">先不删</string>
+
+    <!-- 2 周回顾 -->
+    <string name="review_since">从 %1$s 开始，今天是第 %2$d 天</string>
+    <string name="review_intro">比较前两周：每天刷几次牙、记了几次甜的、几晚刷完只喝白开水。</string>
+    <string name="review_intro_note">都是你自己的记录，只存在这台手机上；今天还没过完，不算进去。</string>
+    <string name="review_week">第 %1$d 周（第 %2$d–%3$d 天）</string>
+    <string name="stat_brush">平均每天刷牙</string>
+    <string name="stat_sugar">甜饮和甜食</string>
+    <string name="stat_water">刷完只喝白开水</string>
+    <string name="unit_times">" 次"</string>
+    <string name="unit_nights">" 晚"</string>
+    <string name="review_passed">已经过去 %1$d 天</string>
+    <string name="review_unrecorded">，其中 %1$d 晚没记白开水</string>
+    <string name="review_from">从 %1$s 开始算</string>
+    <string name="review_goal">目标：每天至少刷两次牙；甜的比第 1 周少；第 2 周至少 5 晚刷完只喝白开水，且比第 1 周多 2 晚。</string>
+    <string name="review_goal_pending">%1$s第 14 天过完后显示结果。</string>
+    <string name="review_brush_ok">第 2 周平均每天刷牙 %1$s 次，做到了每天两次。</string>
+    <string name="review_brush_not">第 2 周平均每天刷牙 %1$s 次，还没到每天两次。</string>
+    <string name="review_sugar_none">两周都没有记甜饮和甜食。</string>
+    <string name="review_sugar">第 2 周记了 %1$d 次甜的%2$s</string>
+    <string name="review_night_ok">第 2 周有 %1$d 晚刷完只喝白开水，比第 1 周多 %2$d 晚，达到目标。</string>
+    <string name="review_night_keep">第 1 周就有 %1$d 晚刷完只喝白开水，第 2 周还有 %2$d 晚，算“维持”。</string>
+    <string name="review_night">第 2 周有 %1$d 晚刷完只喝白开水%2$s</string>
+    <string name="cmp_more">，比第 1 周多 %1$d %2$s。</string>
+    <string name="cmp_less">，比第 1 周少 %1$d %2$s。</string>
+    <string name="cmp_same">，和第 1 周一样。</string>
+    <string name="cmp_unit_times">次</string>
+    <string name="cmp_unit_nights">晚</string>
+
+    <!-- 开场 -->
+    <string name="oobe_start">开始</string>
+    <string name="n1_title">你知道怎么刷牙、怎么护牙吗？</string>
+    <string name="n1_know">知道</string>
+    <string name="n1_unsure">不太清楚</string>
+    <string name="snack_n1_know">太好了，我们把它变成每天的习惯</string>
+    <string name="n1k_title">没关系，先记住这 3 件事</string>
+    <string name="n1k_1">每天用含氟牙膏刷两次，每次至少两分钟</string>
+    <string name="n1k_2">晚上睡前那次更重要，刷完就不再吃东西</string>
+    <string name="n1k_3">每天用牙线或牙间隙刷清洁牙缝</string>
+    <string name="n1k_ok">记住了</string>
+    <string name="n2_title">想多了解你一点</string>
+    <string name="n2_body">接下来有几个关于饮食、刷牙和作息的问题，还会问你的年龄段，用来给你更合适的建议。</string>
+    <!-- 平台：原文「…只存在这台手机的微信里，不会上传」 -->
+    <string name="n2_b1">答案和之后记下的甜饮、甜食，只存在这台手机里，不会上传</string>
+    <string name="n2_b2">随时可以在“我的”里删除</string>
+    <string name="n2_b3">每一题都可以选“不想回答”</string>
+    <string name="n2_age">我已年满 14 岁</string>
+    <string name="n2_agree">好的，开始</string>
+    <string name="n2_decline">不想回答这些问题</string>
+    <!-- MD3：没勾「已满 14 岁」时「好的，开始」是停用状态（官方 disabled），小程序的提示「请先确认已满 14 岁」不再需要 -->
+    <string name="no_answer">不想回答</string>
+    <string name="next_step">下一步</string>
+    <string name="snack_pick">选一个答案，或选“不想回答”</string>
+    <string name="n4r_title">你的护牙习惯</string>
+    <string name="n4r_goods">你已经做得不错的</string>
+    <string name="n4r_step">最值得先做的一件事</string>
+    <string name="n4r_note">这是根据习惯的提示，不是诊断。口腔疾病早期大多没有明显症状，建议每年至少做 1～2 次口腔检查。</string>
+    <string name="n4r_ok">好，就从这件事开始</string>
+    <string name="n4r_more">看看其他建议</string>
+    <string name="n4r_less">收起</string>
+    <string name="n5_title">齿守会这样陪你</string>
+    <string name="n5_1">每天陪你刷满两分钟</string>
+    <string name="n5_2">睡前帮你守住“刷完只喝白开水”</string>
+    <string name="n5_3">随手记下今天的甜饮和甜食</string>
+    <string name="n5_4">刷牙时，揭晓一段有出处的“你知道吗”</string>
+    <string name="n6_late_title">这么晚还没睡呀，辛苦了</string>
+    <string name="n6_late_body">睡前一起刷个牙？刷完只喝白开水，就可以安心睡了。</string>
+    <string name="n6_title">现在正好是刷牙时间</string>
+    <string name="n6_body">要不要现在一起刷？两分钟就好。</string>
+    <string name="n6_brush">现在一起刷</string>
 </resources>
