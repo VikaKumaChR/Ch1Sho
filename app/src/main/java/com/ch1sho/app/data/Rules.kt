@@ -271,4 +271,22 @@ object Records {
         }
         return if (days == 0) 0f else minOf(1f, done / (3f * days))
     }
+
+    // ---------- 連續記錄（只用在桌面圖示：LauncherIcon.kt） ----------
+
+    /**
+     * 連續記錄了幾天。一天裡至少有一次算數的刷牙（計時滿兩分鐘，或補記並勾了「刷滿兩分鐘」）就算記錄了；「一天」照一天的起點算。
+     * 今天還沒記錄的時候從昨天往回數：早上還沒刷牙，圖示不會先退回去。中間少一天就從頭數（待確認）。
+     */
+    fun streak(d: AppData, now: Long): Int {
+        fun recorded(key: String) = Stages.okBrushes(d.days[key]).isNotEmpty()
+        val today = today(d, now)
+        var key = if (recorded(today)) today else T.addDays(today, -1)
+        var n = 0
+        while (recorded(key)) {
+            n += 1
+            key = T.addDays(key, -1)
+        }
+        return n
+    }
 }

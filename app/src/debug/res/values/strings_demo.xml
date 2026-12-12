@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 只在測試版（debug）：驗收桌面圖示用的開關（app/src/debug/.../Demo.kt）。正式版沒有這些字。 -->
+<resources>
+    <string name="demo_title">测试版：桌面图标</string>
+    <string name="demo_body">假装已经连续记录了几天，不改任何记录。回到桌面后图标才会换。现在实际连续记录 %1$d 天。</string>
+    <string name="demo_real">实际</string>
+    <string name="demo_days">%1$d 天</string>
+</resources>

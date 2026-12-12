@@ -14,12 +14,61 @@
         android:theme="@style/Theme.Ch1Sho">
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="false" />
+
+        <!-- 桌面圖示：四個入口同一時間只開一個，跟著連續記錄的天數換（LauncherIcon.kt；圖示由 tools/gen_icon.py 產生） -->
+        <!-- 預設：根植於大地 -->
+        <activity-alias
+            android:name=".IconDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <!-- 連續 7 天：升天 -->
+        <activity-alias
+            android:name=".IconSky"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sky"
+            android:roundIcon="@mipmap/ic_launcher_sky_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- 連續 14 天：升入宇宙 -->
+        <activity-alias
+            android:name=".IconSpace"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_space"
+            android:roundIcon="@mipmap/ic_launcher_space_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- 連續 30 天：牙齒星球 -->
+        <activity-alias
+            android:name=".IconPlanet"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_planet"
+            android:roundIcon="@mipmap/ic_launcher_planet_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- 不讓 EmojiCompat 自己初始化：它會去找 Google Play 服務的可下載字型。齿守不顯示 emoji，也不依賴 Google 服務 -->
         <provider

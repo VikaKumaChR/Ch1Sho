@@ -1,23 +1,6 @@
 {
-  "svg": "../IconResource/ChiSho-Icon-Default.svg",
-  "png": "../../Widget/ChiSho-Icon-Default-rounded-1024.png",
   "viewport": 1536,
   "artOffset": 256,
-  "layers": {
-    "background": [
-      "00-background（鋪滿 108dp）",
-      "01-ridge"
-    ],
-    "foreground": [
-      "02-crown-fill",
-      "03-crown-ink",
-      "04-earth"
-    ],
-    "monochrome": [
-      "03-crown-ink",
-      "04-earth"
-    ]
-  },
   "legacyPx": {
     "mdpi": 48,
     "hdpi": 72,
@@ -25,21 +8,174 @@
     "xxhdpi": 144,
     "xxxhdpi": 192
   },
-  "files": [
-    "drawable/ic_launcher_background.xml",
-    "drawable/ic_launcher_foreground.xml",
-    "drawable/ic_launcher_monochrome.xml",
-    "mipmap-anydpi-v26/ic_launcher.xml",
-    "mipmap-anydpi-v26/ic_launcher_round.xml",
-    "mipmap-mdpi/ic_launcher.png",
-    "mipmap-mdpi/ic_launcher_round.png",
-    "mipmap-hdpi/ic_launcher.png",
-    "mipmap-hdpi/ic_launcher_round.png",
-    "mipmap-xhdpi/ic_launcher.png",
-    "mipmap-xhdpi/ic_launcher_round.png",
-    "mipmap-xxhdpi/ic_launcher.png",
-    "mipmap-xxhdpi/ic_launcher_round.png",
-    "mipmap-xxxhdpi/ic_launcher.png",
-    "mipmap-xxxhdpi/ic_launcher_round.png"
+  "stages": [
+    {
+      "name": "ic_launcher",
+      "days": 0,
+      "title": "預設：根植於大地",
+      "svg": "../IconResource/ChiSho-Icon-Default.svg",
+      "png": "../../Widget/ChiSho-Icon-Default-rounded-1024.png",
+      "layers": {
+        "background": [
+          "00-background（鋪滿 108dp）",
+          "01-ridge"
+        ],
+        "foreground": [
+          "02-crown-fill",
+          "03-crown-ink",
+          "04-earth"
+        ],
+        "monochrome": [
+          "02-crown-fill",
+          "03-crown-ink",
+          "04-earth"
+        ]
+      },
+      "files": [
+        "drawable/ic_launcher_background.xml",
+        "drawable/ic_launcher_foreground.xml",
+        "drawable/ic_launcher_monochrome.xml",
+        "mipmap-anydpi-v26/ic_launcher.xml",
+        "mipmap-anydpi-v26/ic_launcher_round.xml",
+        "mipmap-mdpi/ic_launcher.png",
+        "mipmap-mdpi/ic_launcher_round.png",
+        "mipmap-hdpi/ic_launcher.png",
+        "mipmap-hdpi/ic_launcher_round.png",
+        "mipmap-xhdpi/ic_launcher.png",
+        "mipmap-xhdpi/ic_launcher_round.png",
+        "mipmap-xxhdpi/ic_launcher.png",
+        "mipmap-xxhdpi/ic_launcher_round.png",
+        "mipmap-xxxhdpi/ic_launcher.png",
+        "mipmap-xxxhdpi/ic_launcher_round.png"
+      ]
+    },
+    {
+      "name": "ic_launcher_sky",
+      "days": 7,
+      "title": "連續 7 天：升天（牙齒扯裂大地掙脫）",
+      "svg": "../IconResource/ChiSho-Icon-Stage2-Sky.svg",
+      "png": "E:/Affinity Creation Files/Affinity/Products/Ch!Sho/05-Alternate-Icons/Stage2-Sky/Masked/ChiSho-Icon-Stage2-Sky-rounded-1024.png",
+      "layers": {
+        "background": [
+          "00-background（鋪滿 108dp）",
+          "01-cloud",
+          "02-ridge"
+        ],
+        "foreground": [
+          "03-tooth-fill",
+          "04-tooth-ink",
+          "05-earth",
+          "06-crack"
+        ],
+        "monochrome": [
+          "03-tooth-fill",
+          "04-tooth-ink",
+          "05-earth",
+          "06-crack"
+        ]
+      },
+      "files": [
+        "drawable/ic_launcher_sky_background.xml",
+        "drawable/ic_launcher_sky_foreground.xml",
+        "drawable/ic_launcher_sky_monochrome.xml",
+        "mipmap-anydpi-v26/ic_launcher_sky.xml",
+        "mipmap-anydpi-v26/ic_launcher_sky_round.xml",
+        "mipmap-mdpi/ic_launcher_sky.png",
+        "mipmap-mdpi/ic_launcher_sky_round.png",
+        "mipmap-hdpi/ic_launcher_sky.png",
+        "mipmap-hdpi/ic_launcher_sky_round.png",
+        "mipmap-xhdpi/ic_launcher_sky.png",
+        "mipmap-xhdpi/ic_launcher_sky_round.png",
+        "mipmap-xxhdpi/ic_launcher_sky.png",
+        "mipmap-xxhdpi/ic_launcher_sky_round.png",
+        "mipmap-xxxhdpi/ic_launcher_sky.png",
+        "mipmap-xxxhdpi/ic_launcher_sky_round.png"
+      ]
+    },
+    {
+      "name": "ic_launcher_space",
+      "days": 14,
+      "title": "連續 14 天：升入宇宙（衝破大氣層）",
+      "svg": "../IconResource/ChiSho-Icon-Stage3-Breakthrough.svg",
+      "png": "E:/Affinity Creation Files/Affinity/Products/Ch!Sho/05-Alternate-Icons/Stage3-Breakthrough/Masked/ChiSho-Icon-Stage3-Breakthrough-rounded-1024.png",
+      "layers": {
+        "background": [
+          "00-background（鋪滿 108dp）",
+          "01-star",
+          "02-sparkle",
+          "03-speed",
+          "04-cloud"
+        ],
+        "foreground": [
+          "05-tooth-fill",
+          "06-tooth-ink"
+        ],
+        "monochrome": [
+          "05-tooth-fill",
+          "06-tooth-ink"
+        ]
+      },
+      "files": [
+        "drawable/ic_launcher_space_background.xml",
+        "drawable/ic_launcher_space_foreground.xml",
+        "drawable/ic_launcher_space_monochrome.xml",
+        "mipmap-anydpi-v26/ic_launcher_space.xml",
+        "mipmap-anydpi-v26/ic_launcher_space_round.xml",
+        "mipmap-mdpi/ic_launcher_space.png",
+        "mipmap-mdpi/ic_launcher_space_round.png",
+        "mipmap-hdpi/ic_launcher_space.png",
+        "mipmap-hdpi/ic_launcher_space_round.png",
+        "mipmap-xhdpi/ic_launcher_space.png",
+        "mipmap-xhdpi/ic_launcher_space_round.png",
+        "mipmap-xxhdpi/ic_launcher_space.png",
+        "mipmap-xxhdpi/ic_launcher_space_round.png",
+        "mipmap-xxxhdpi/ic_launcher_space.png",
+        "mipmap-xxxhdpi/ic_launcher_space_round.png"
+      ]
+    },
+    {
+      "name": "ic_launcher_planet",
+      "days": 30,
+      "title": "連續 30 天：牙齒星球＋牙齒衛星",
+      "svg": "../IconResource/ChiSho-Icon-Stage4-Planet.svg",
+      "png": "E:/Affinity Creation Files/Affinity/Products/Ch!Sho/05-Alternate-Icons/Stage4-Planet/Masked/ChiSho-Icon-Stage4-Planet-rounded-1024.png",
+      "layers": {
+        "background": [
+          "00-background（鋪滿 108dp）",
+          "01-star"
+        ],
+        "foreground": [
+          "02-ring-back",
+          "03-tooth-fill",
+          "04-tooth-ink",
+          "05-ring-front",
+          "06-satellite-fill",
+          "07-satellite-ink"
+        ],
+        "monochrome": [
+          "02-ring-back",
+          "03-tooth-fill",
+          "04-tooth-ink",
+          "05-ring-front"
+        ]
+      },
+      "files": [
+        "drawable/ic_launcher_planet_background.xml",
+        "drawable/ic_launcher_planet_foreground.xml",
+        "drawable/ic_launcher_planet_monochrome.xml",
+        "mipmap-anydpi-v26/ic_launcher_planet.xml",
+        "mipmap-anydpi-v26/ic_launcher_planet_round.xml",
+        "mipmap-mdpi/ic_launcher_planet.png",
+        "mipmap-mdpi/ic_launcher_planet_round.png",
+        "mipmap-hdpi/ic_launcher_planet.png",
+        "mipmap-hdpi/ic_launcher_planet_round.png",
+        "mipmap-xhdpi/ic_launcher_planet.png",
+        "mipmap-xhdpi/ic_launcher_planet_round.png",
+        "mipmap-xxhdpi/ic_launcher_planet.png",
+        "mipmap-xxhdpi/ic_launcher_planet_round.png",
+        "mipmap-xxxhdpi/ic_launcher_planet.png",
+        "mipmap-xxxhdpi/ic_launcher_planet_round.png"
+      ]
+    }
   ]
 }

@@ -26,6 +26,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteAll(done: () -> Unit) {
         viewModelScope.launch {
             repo.deleteAll()
+            Demo.clear(getApplication()) // 測試版的桌面圖示開關；桌面圖示在離開齿守時跟著回到預設
             done()
         }
     }

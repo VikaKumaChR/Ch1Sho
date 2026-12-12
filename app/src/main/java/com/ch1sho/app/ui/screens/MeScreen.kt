@@ -31,9 +31,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.ch1sho.app.Demo
 import com.ch1sho.app.R
 import com.ch1sho.app.data.AppData
 import com.ch1sho.app.data.Collection
+import com.ch1sho.app.data.Records
 import com.ch1sho.app.data.T
 import com.ch1sho.app.ui.AppActions
 import com.ch1sho.app.ui.CardsRoute
@@ -122,6 +124,8 @@ fun MeScreen(d: AppData, now: Long, app: AppActions) {
                     }
                 }
             }
+
+            Demo.Panel(Records.streak(d, now)) // 只在測試版出現（正式版是空的）
 
             Text(
                 stringResource(R.string.me_footer),
