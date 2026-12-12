@@ -81,8 +81,8 @@ MD3 出處在每一條後面；m3.material.io 用瀏覽器讀（2026-12-13），
 | 0 頁首 | 日期「12月13日 周日」 | `TopAppBar`（small） | titleLarge | 頁面標題，只出現一次 |
 | 1 hero | 第一次刷牙：建議時間＋「现在刷」（只在還沒完成第一次計時刷牙時） | `Card`（primaryContainer、`shapes.extraLarge`）＋ medium `Button`（56dp）滿寬 | headlineSmall／bodyLarge | 你決定的 hero；第一次刷牙是這時候唯一要做的事 |
 | 2 區段標題 | 「刷牙」「甜饮和甜食」 | 區段標題（`SectionHeader`，和「我的」同一個） | titleSmall、primary | 分類；兩個字串都是原本就有的，「甜饮和甜食」從卡片裡移出來，不重複 |
-| 3 刷牙 | 早上／午间／睡前（／熬夜后护理）：核取方塊、說明、「开始刷」或「再刷一次」 | `SegmentedListItem` 一組（M3 Expressive 分段清單，surfaceContainer） | bodyLarge／bodyMedium | MD3 lists：「Use segmented gaps and filled list items to define a list group」 |
-| 3 飲食 | 今天的次數＋「记一杯甜饮」「记一次甜食」 | `Card`（surfaceContainer、`shapes.large`＝16dp）＋ `FilledTonalButton` | bodyLarge | 和刷牙那一組同樣的容器色和外圓角（MD3 spacing：「Similar elements should have the same spacing and sizing」） |
+| 3 刷牙 | 早上／午间／睡前（／熬夜后护理）：核取方塊、說明、「开始刷」或「再刷一次」 | `SegmentedListItem` 一組（M3 Expressive 分段清單，surfaceContainer） | bodyLarge／bodyMedium | MD3 lists guidelines：用分段間隙加填色的清單項目來定義一個清單群組 |
+| 3 飲食 | 今天的次數＋「记一杯甜饮」「记一次甜食」 | `Card`（surfaceContainer、`shapes.large`＝16dp）＋ `FilledTonalButton` | bodyLarge | 和刷牙那一組同樣的容器色和外圓角（MD3 spacing：相似的元素用一樣的間距和尺寸，看得出是同一類） |
 | 背景 | 這一週的水位 | `WaterBackground` | — | 一週進度只在背景 |
 
 區段之間 24dp、區段標題和內容之間 8dp（MD3 spacing：用間距把相關的東西綁在一起，不相關的分開）。只重排層級，沒有新增資訊或功能。
@@ -92,7 +92,7 @@ MD3 出處在每一條後面；m3.material.io 用瀏覽器讀（2026-12-13），
 - **根因**（Prob01、Prob02）：首頁原本自己用 `Row` 排核取方塊，核取方塊自己接點擊。Compose 的 `Checkbox` 只在 `onClick != null` 時加 `minimumInteractiveComponentSize()`（48dp 觸控外框），
   所以有動作（補記、白開水、提前睡）的那幾列多了 12dp，沒動作的那幾列貼著卡片邊——同一頁的核取方塊位置不一樣。
 - **規則**：有核取方塊或單選按鈕的列，一律用官方 `ListItem`／`SegmentedListItem`；控制項 `onClick = null`（一律 24dp），點擊交給整列。
-  左邊內距照 MD3 lists 的 16dp（「Leading element left padding 16dp」「Target size must be at least 48x48dp」）。首頁刷牙、開場選項、開場作息都照這條。
+  左邊內距照 MD3 lists specs 的 16dp（前置元素左側 16dp；觸控範圍至少 48×48dp）。首頁刷牙、開場選項、開場作息都照這條。
 - 表單裡的單行核取（開場 N2「我已年满 14 岁」、補記面板）用 `ListItem(checked, onCheckedChange)`，左右內距 0，核取方塊和上面的文字左緣對齊。
   原本 N2 用 `offset(x = -12dp)` 個別往左推，已經拿掉。
 
@@ -107,8 +107,8 @@ MD3 出處在每一條後面；m3.material.io 用瀏覽器讀（2026-12-13），
 | 2 周回顾的第 1／2 周 | —（三個數字列各有引導圖示：`dentistry`、`cake`、`water_drop`） | — | — | — |
 | 卡冊的每一張卡 | —（只留徽章，見待確認 23） | Cookie9Sided | 每張卡的主題（`data/Content.kt` 的 `Cards.badge`） | 只放一個，所以不重複 |
 
-出處：MD3 cards「Cards can include photos, illustrations, and other graphics, such as weather icons」；
-MD3 shape「Use abstract shapes thoughtfully to add emphasis and decorative flair」「Decorative moments offer the most flexible and creative uses of shape」。
+出處：MD3 cards guidelines（卡片可以放照片、插圖和圖示之類的圖形；不建議把文字疊在圖上）；
+MD3 shape（抽象形狀可以用來強調和裝飾；裝飾性的地方是形狀最能自由發揮的地方）。
 
 ### 水波的使用範圍
 
@@ -138,14 +138,14 @@ MD3 shape「Use abstract shapes thoughtfully to add emphasis and decorative flai
 
 - 中間的時間是膠囊（`Surface`＋`CircleShape`＝MD3 full 圓角，surfaceContainerHigh，displayMedium），畫在象限上面，不屬於任何象限，不會被高亮蓋到。
 - 換區文字從環內移到環下方，不壓在象限上（文字和高亮講同一件事，見待確認 24）。
-- 出處：MD3 motion tokens「Though rare, some transitions use durations above 600ms. These are usually used for ambient transitions that don't involve user input」；
-  WCAG 2.3.1「flashes more than three times in any one second period」。
+- 出處：MD3 motion tokens（超過 600ms 的 extra-long 時長很少用，通常給不需要使用者操作的環境動效）；
+  WCAG 2.3.1（任何一秒內閃爍不可超過三次）。
 
 ### 波浪參數
 
 | 參數 | 原本 | 調整後 | 理由 |
 |---|---|---|---|
-| 波長 | 15dp（官方預設，給 48dp 指示器的 token） | 2π×(124−2)dp÷9 ≈ 85dp | MD3 progress indicators：「The waveform should scale with the size so the proportions look the same across sizes」。48dp 時一圈約 9 個波，248dp 用 15dp 會變成約 51 個（Prob04-2 的鋸齒感） |
+| 波長 | 15dp（官方預設，給 48dp 指示器的 token） | 2π×(124−2)dp÷9 ≈ 85dp | MD3 progress indicators guidelines：波形要跟著尺寸縮放，不同尺寸看起來比例一樣。48dp 時一圈約 9 個波，248dp 用 15dp 會變成約 51 個（Prob04-2 的鋸齒感） |
 | 一圈的波數 | 約 51 | 9 | 同上 |
 | 振幅（0～1） | 1（開頭 10%、最後 5% 是 0） | 0.25（開頭 10%、最後 5% 一樣是 0） | 波比較淺、比較平順 |
 | 波移動速度 | 一秒一個波長（15dp/s） | 15dp/s（線速度不變；一個波約 5.5 秒） | 波長變長後如果照預設「一秒一個波長」會變成 85dp/s，太快 |
@@ -279,7 +279,7 @@ Android 版**沒有系統通知**（沒有通知權限、沒有排程）：下�
 19. **星球有兩個意思**：日曆的牙齒星球＝這一週的水位到一半；桌面的牙齒星球＝連續 30 天。同一個圖案代表兩件事，要不要區分？
 20. **首頁 hero**：目前只有「第一次刷牙」（你的決定）。另一個做法是「當天下一個要做的階段」：一天開始時是第一次刷牙，做完之後換成下一個階段的「开始刷」。建議改成後者——第一次刷牙之後首頁還有 hero，而且「开始刷」會從清單尾端移到 hero（見 22）。
 21. **區段標題的文字**：目前沿用原本就有的「刷牙」和「甜饮和甜食」。「刷牙」和下面的「早上刷牙」有兩個字重複；要不要換成別的標題由你定（不改階段名稱）。
-22. **清單尾端的「开始刷」按鈕**：MD3 lists 寫「To add a trailing action, use an icon button instead」，文字按鈕不在清單尾端允許的元素裡。目前保留（文案不變）。建議跟著 20 移到 hero；不移的話可以改成圖示按鈕（文字只給讀屏）。
+22. **清單尾端的「开始刷」按鈕**：MD3 lists guidelines 說清單尾端要放動作時用圖示按鈕，文字按鈕不在清單尾端允許的元素裡。目前保留（文案不變）。建議跟著 20 移到 hero；不移的話可以改成圖示按鈕（文字只給讀屏）。
 23. **卡冊的前置圖示**：卡冊的卡如果再放前置圖示，會和徽章一樣講主題，所以只留徽章。每張卡的徽章圖示在 `data/Content.kt` 的 `Cards.badge`，請看一遍是否貼切（例如 T3 牙線＝`gesture`）。
 24. **換區文字**：環下方的「换到右上」和象限高亮講同一件事。目前保留文字（文案不改）。也可以改成只給讀屏朗讀，畫面只留高亮。建議先保留，實際用過再決定。
 25. **計時頁和卡冊的水波**：小程式第四輪這兩頁有水，這一輪照「層級不同就不放」一起拿掉了。要恢復哪一頁，告訴我。

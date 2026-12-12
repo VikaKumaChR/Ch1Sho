@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * 區段標題（首頁、我的共用）：titleSmall、primary，左邊 16dp。
- * 首頁和「我的」的區段用同一個樣式，同一層的東西長得一樣（MD3 spacing：Similar elements should have the same spacing and sizing）。
+ * 首頁和「我的」的區段用同一個樣式，同一層的東西長得一樣（MD3 spacing：相似的元素用一樣的間距和尺寸）。
  */
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) = Text(

@@ -98,7 +98,7 @@ private const val RING = 248f // dp，和小程式一樣
 /**
  * 計時環的波浪（README「波浪參數」）：
  * - 官方預設的波長 15dp 是給 48dp 的指示器用的（WaveSize token）；放到 248dp 會變成約 51 個波，看起來像鋸齒（Prob04-2）。
- *   MD3 progress indicators：「The waveform should scale with the size so the proportions look the same across sizes」，
+ *   MD3 progress indicators guidelines：波形要跟著尺寸縮放、不同尺寸比例一樣，
  *   所以波長按尺寸放大，讓一圈和 48dp 時一樣約 9 個波。
  * - 振幅（0～1，官方預設 1）降到 [WAVE_AMP]，波比較淺、比較平順；開頭 10% 和最後 5% 一樣是平的（照官方 indicatorAmplitude）。
  */
