@@ -512,7 +512,7 @@ private fun StepConsent(age14: Boolean, onAge: (Boolean) -> Unit) {
         }
     }
     Gap(8.dp)
-    Box(Modifier.offset(x = (-12).dp)) { CheckRow(stringResource(R.string.n2_age), age14, onAge) }
+    CheckRow(stringResource(R.string.n2_age), age14, onAge)
 }
 
 /** MD3 Expressive 的分段清單＋單選按鈕；最後一個選項是「不想回答」 */

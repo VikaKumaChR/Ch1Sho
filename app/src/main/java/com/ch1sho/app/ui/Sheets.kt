@@ -3,6 +3,11 @@
 package com.ch1sho.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -132,17 +137,22 @@ fun BackfillSheet(label: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
     }
 }
 
-/** 一行可點的核取方塊（整行都能點；MD3 checkbox） */
+/**
+ * 表單裡的一行核取（開場 N2 的年齡、補記面板的確認）：官方 ListItem 的 checked 版本，整列都能點（觸控範圍整列）。
+ * 核取方塊只顯示狀態（onCheckedChange＝null，一律 24dp），所以不需要再個別往左推。
+ * 這不是容器裡的清單，左右內距 0，核取方塊和上面的文字左緣對齊；上下內距照 ListItemDefaults.ContentPadding。
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CheckRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Checkbox(checked, onCheckedChange = null, Modifier.padding(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge)
-    }
+    val pad = ListItemDefaults.ContentPadding
+    ListItem(
+        checked = checked,
+        onCheckedChange = onChange,
+        leadingContent = { Checkbox(checked, onCheckedChange = null) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding()),
+    ) { Text(text) }
 }
 
 /** 早上補問昨晚（成功指標需要）：不回答不會消失（小程式也沒有關閉的方式） */

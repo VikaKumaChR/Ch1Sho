@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package com.ch1sho.app.ui.screens
 
@@ -16,9 +16,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -35,8 +39,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.ch1sho.app.R
@@ -125,7 +131,7 @@ private fun stageItems(d: AppData, st: Status, now: Long, cur: String, waitFirst
 /**
  * 今天（小程式 pages/home）：
  * - 背景水波＝這一週的進度（畫在 App.kt，只有這一頁水面會動）。
- * - 每日進度只在刷牙的卡片：左邊核取方塊（點沒勾的＝補記），右邊「开始刷」只在現在這個時段那張卡。
+ * - 每日進度只在刷牙的分段清單：左邊核取方塊（點整列沒勾的＝補記），右邊「开始刷」只在現在這個時段那一列。
  * - 甜飲、甜食的卡片在 DietCard.kt。「你知道吗」在計時頁揭示，這裡不顯示解鎖進度。
  */
 @Composable
@@ -192,29 +198,24 @@ fun HomeScreen(d: AppData, now: Long, app: AppActions) {
                 }
             }
 
-            items.forEach { it ->
-                val title = stringResource(stageLabel(it.id))
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TriStateCheckbox(
-                            state = it.state,
-                            onClick = if (it.act.isEmpty()) null else {
-                                {
-                                    when (it.act) {
-                                        "backfill" -> backfillStage = it.id
-                                        "water" -> bedStep = "water"
-                                        "again" -> app.nav.navigate(BrushRoute(again = true))
-                                        "early" -> app.nav.navigate(BrushRoute(stage = "bedtime"))
-                                    }
-                                }
-                            },
-                            modifier = Modifier.semantics { contentDescription = title },
-                            enabled = !it.disabled,
-                        )
-                        Column(Modifier.weight(1f).padding(start = 4.dp, top = 8.dp, bottom = 8.dp)) {
-                            Text(title, style = MaterialTheme.typography.bodyLarge)
-                            Text(stringResource(stageSub(it.id)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+            // 刷牙的各個階段：MD3 Expressive 分段清單（一組）
+            val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                items.forEachIndexed { k, it ->
+                    val onAct: (() -> Unit)? = when (it.act) {
+                        "backfill" -> ({ backfillStage = it.id })
+                        "water" -> ({ bedStep = "water" })
+                        "again" -> ({ app.nav.navigate(BrushRoute(again = true)) })
+                        "early" -> ({ app.nav.navigate(BrushRoute(stage = "bedtime")) })
+                        else -> null
+                    }
+                    StageRow(
+                        item = it,
+                        title = stringResource(stageLabel(it.id)),
+                        shapes = ListItemDefaults.segmentedShapes(k, items.size),
+                        colors = colors,
+                        onAct = onAct,
+                    ) {
                         if (it.start) {
                             Button({ app.nav.navigate(BrushRoute()) }) { Text(stringResource(R.string.btn_start_brush)) }
                         } else if (it.again) {
@@ -256,5 +257,48 @@ fun HomeScreen(d: AppData, now: Long, app: AppActions) {
     }
     if (bedStep == null && backfillStage == null && Records.needsRecall(d, today)) {
         RecallSheet { v -> app.update { Records.setNight(it, T.addDays(today, -1), v, "morning", System.currentTimeMillis()) } }
+    }
+}
+
+/**
+ * 一個刷牙階段（MD3 Expressive SegmentedListItem）。
+ * 核取方塊只顯示狀態（onClick＝null，一律 24dp），點擊交給整個清單項目——
+ * 這樣不管有沒有動作，核取方塊都在同一個位置（左邊 16dp 標準內距），觸控範圍是整列（MD3 lists：至少 48×48dp）。
+ * 原本核取方塊自己接點擊：有動作時多了 48dp 的觸控外框、沒動作時沒有，所以位置會跳（Prob01、Prob02）。
+ */
+@Composable
+private fun StageRow(
+    item: StageItem,
+    title: String,
+    shapes: ListItemShapes,
+    colors: ListItemColors,
+    onAct: (() -> Unit)?,
+    trailing: @Composable () -> Unit,
+) {
+    val leading = @Composable { TriStateCheckbox(state = item.state, onClick = null, enabled = !item.disabled) }
+    val supporting = @Composable { Text(stringResource(stageSub(item.id))) }
+    val sem = Modifier.semantics {
+        toggleableState = item.state
+        if (onAct != null) role = Role.Checkbox
+    }
+    if (onAct != null) {
+        SegmentedListItem(
+            onClick = onAct,
+            shapes = shapes,
+            modifier = sem,
+            leadingContent = leading,
+            trailingContent = trailing,
+            supportingContent = supporting,
+            colors = colors,
+        ) { Text(title) }
+    } else {
+        SegmentedListItem(
+            shapes = shapes,
+            modifier = sem,
+            leadingContent = leading,
+            trailingContent = trailing,
+            supportingContent = supporting,
+            colors = colors,
+        ) { Text(title) }
     }
 }
