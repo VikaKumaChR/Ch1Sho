@@ -30,3 +30,6 @@ Thumbs.db
 # 生成工具的依賴
 tools/node_modules/
 tools/__pycache__/
+
+# 初次檢查用的模擬器資料（不提交，檢查完刪除）
+.emulator/

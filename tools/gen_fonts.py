@@ -32,6 +32,8 @@ WEIGHTS = {
 }
 # 動態內容（數字、日期、時間）和常用標點，就算現在的文字沒用到也先放進去
 EXTRA = "".join(chr(c) for c in range(0x20, 0x7F)) + "、。，：；！？「」『』（）《》【】…—–·“”‘’～％＋－×÷°・年月日周一二三四五六七八九十〇"
+# 畫面上會出現的 Compose Material 3 內建字串（zh-rCN）：時間選擇器對話框的標題
+EXTRA += "选择时间"
 
 
 def unescape(s):
