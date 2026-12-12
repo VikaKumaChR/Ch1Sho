@@ -224,6 +224,7 @@ fun HomeScreen(d: AppData, now: Long, app: AppActions) {
                 }
             }
 
+            DietCard(d, today, app)
         }
     }
 
