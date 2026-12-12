@@ -1,30 +1,32 @@
-### IntelliJ IDEA ###
-out/
-!**/src/main/**/out/
-!**/src/test/**/out/
-.kotlin
+# Android／Gradle
+.gradle/
+.kotlin/
+build/
+/app/build/
+/app/release/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
 
-### Eclipse ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-bin/
-!**/src/main/**/bin/
-!**/src/test/**/bin/
+# 本機設定與簽章（不要提交）
+local.properties
+*.jks
+*.keystore
+keystore.properties
+google-services.json
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-
-### VS Code ###
+# IDE
+*.iml
+.idea/
 .vscode/
-
-### Mac OS ###
 .DS_Store
+Thumbs.db
+
+# 生成工具的依賴
+tools/node_modules/
+tools/__pycache__/
