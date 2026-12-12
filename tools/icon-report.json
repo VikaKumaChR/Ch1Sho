@@ -1,0 +1,45 @@
+{
+  "svg": "../IconResource/ChiSho-Icon-Default.svg",
+  "png": "../../Widget/ChiSho-Icon-Default-rounded-1024.png",
+  "viewport": 1536,
+  "artOffset": 256,
+  "layers": {
+    "background": [
+      "00-background（鋪滿 108dp）",
+      "01-ridge"
+    ],
+    "foreground": [
+      "02-crown-fill",
+      "03-crown-ink",
+      "04-earth"
+    ],
+    "monochrome": [
+      "03-crown-ink",
+      "04-earth"
+    ]
+  },
+  "legacyPx": {
+    "mdpi": 48,
+    "hdpi": 72,
+    "xhdpi": 96,
+    "xxhdpi": 144,
+    "xxxhdpi": 192
+  },
+  "files": [
+    "drawable/ic_launcher_background.xml",
+    "drawable/ic_launcher_foreground.xml",
+    "drawable/ic_launcher_monochrome.xml",
+    "mipmap-anydpi-v26/ic_launcher.xml",
+    "mipmap-anydpi-v26/ic_launcher_round.xml",
+    "mipmap-mdpi/ic_launcher.png",
+    "mipmap-mdpi/ic_launcher_round.png",
+    "mipmap-hdpi/ic_launcher.png",
+    "mipmap-hdpi/ic_launcher_round.png",
+    "mipmap-xhdpi/ic_launcher.png",
+    "mipmap-xhdpi/ic_launcher_round.png",
+    "mipmap-xxhdpi/ic_launcher.png",
+    "mipmap-xxhdpi/ic_launcher_round.png",
+    "mipmap-xxxhdpi/ic_launcher.png",
+    "mipmap-xxxhdpi/ic_launcher_round.png"
+  ]
+}
