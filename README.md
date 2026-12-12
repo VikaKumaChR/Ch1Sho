@@ -161,6 +161,18 @@ MD3 shape（抽象形狀可以用來強調和裝飾；裝飾性的地方是形�
 | 前置 | 無 vs 單選按鈕 | 起床 `wb_sunny`、入睡 `bedtime`、不想回答單選按鈕，三列的文字對齊 |
 | 選取方式 | 點欄位開時間選擇器；點選項選取 | 點整列：時間列開時間選擇器、不想回答整列選取；選了不想回答時時間兩列停用 |
 
+### 出處網址（2026-12-13 讀取）
+
+- 客製化：https://m3.material.io/foundations/customization
+- 清單：https://m3.material.io/components/lists/specs 、https://m3.material.io/components/lists/guidelines
+- 卡片：https://m3.material.io/components/cards/guidelines
+- 形狀：https://m3.material.io/styles/shape/overview-principles
+- 動效時長和 easing：https://m3.material.io/styles/motion/easing-and-duration/tokens-specs
+- 進度指示器：https://m3.material.io/components/progress-indicators/specs 、https://m3.material.io/components/progress-indicators/guidelines
+- 間距：https://m3.material.io/foundations/layout/grids-spacing/spacing
+- 閃爍：https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html
+- Compose 的數值：material3 1.5.0 原始碼（`Checkbox.kt`、`ListItem.kt`、`ListItemDefaults.kt`、`tokens/ListTokens.kt`、`tokens/CircularProgressIndicatorTokens.kt`、`tokens/MotionTokens.kt`、`MaterialShapes.kt`）
+
 ## 提示的時間和頻率
 
 Android 版**沒有系統通知**（沒有通知權限、沒有排程）：下面的提示都要使用者自己打開齿守才會看到。時間用預設作息（起床 07:30、入睡 23:30）算；改了作息會跟著移動。
