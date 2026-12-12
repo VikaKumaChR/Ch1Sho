@@ -4,9 +4,9 @@ package com.ch1sho.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -34,7 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +59,7 @@ import com.ch1sho.app.ui.BrushRoute
 import com.ch1sho.app.ui.Gap
 import com.ch1sho.app.ui.LocalSnackbar
 import com.ch1sho.app.ui.RecallSheet
+import com.ch1sho.app.ui.SectionHeader
 import com.ch1sho.app.ui.Sheet
 import com.ch1sho.app.ui.SheetTitle
 import com.ch1sho.app.ui.Sym
@@ -129,9 +129,10 @@ private fun stageItems(d: AppData, st: Status, now: Long, cur: String, waitFirst
 }
 
 /**
- * 今天（小程式 pages/home）：
+ * 今天（小程式 pages/home）。層級（README「首頁層級」）：
+ * - 第一層 hero：第一次刷牙（只在還沒完成第一次計時刷牙時出現）。
+ * - 第二層：區段「刷牙」（分段清單：左邊核取方塊，點沒勾的＝補記；「开始刷」只在現在這個時段那一列）、區段「甜饮和甜食」。
  * - 背景水波＝這一週的進度（畫在 App.kt，只有這一頁水面會動）。
- * - 每日進度只在刷牙的分段清單：左邊核取方塊（點整列沒勾的＝補記），右邊「开始刷」只在現在這個時段那一列。
  * - 甜飲、甜食的卡片在 DietCard.kt。「你知道吗」在計時頁揭示，這裡不顯示解鎖進度。
  */
 @Composable
@@ -175,10 +176,9 @@ fun HomeScreen(d: AppData, now: Long, app: AppActions) {
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp),
         ) {
-            // 還沒完成第一次計時刷牙
+            // 第一層 hero：還沒完成第一次計時刷牙
             if (waitFirst) {
                 val (morning, night) = T.suggestedTimes(d.profile)
                 val clock = T.clockMin(now)
@@ -187,18 +187,12 @@ fun HomeScreen(d: AppData, now: Long, app: AppActions) {
                     if (clock < T.parseHM(morning) && clock >= Records.dayStart(d)) stringResource(R.string.first_today_morning, morning)
                     else stringResource(R.string.first_tomorrow_morning, morning)
                 } else stringResource(R.string.first_tonight, night)
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.first_brush_title), style = MaterialTheme.typography.titleMedium)
-                            Text(text, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Button({ app.nav.navigate(BrushRoute(from = "oobe")) }) { Text(stringResource(R.string.btn_brush_now)) }
-                    }
-                }
+                FirstBrushHero(text) { app.nav.navigate(BrushRoute(from = "oobe")) }
+                Gap(24.dp)
             }
 
-            // 刷牙的各個階段：MD3 Expressive 分段清單（一組）
+            // 第二層：刷牙（MD3 Expressive 分段清單，一組）
+            SectionHeader(stringResource(R.string.brush_title))
             val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 items.forEachIndexed { k, it ->
@@ -225,6 +219,9 @@ fun HomeScreen(d: AppData, now: Long, app: AppActions) {
                 }
             }
 
+            // 第二層：甜饮和甜食（標題從卡片裡移到區段標題，不重複）
+            Gap(24.dp)
+            SectionHeader(stringResource(R.string.diet_title))
             DietCard(d, today, app)
         }
     }
@@ -257,6 +254,33 @@ fun HomeScreen(d: AppData, now: Long, app: AppActions) {
     }
     if (bedStep == null && backfillStage == null && Records.needsRecall(d, today)) {
         RecallSheet { v -> app.update { Records.setNight(it, T.addDays(today, -1), v, "morning", System.currentTimeMillis()) } }
+    }
+}
+
+/**
+ * 首頁的 hero（第一層）：第一次刷牙。MD3 Card（primaryContainer、extraLarge 形狀），
+ * 標題用 headlineSmall、時間用 bodyLarge，按鈕是 M3 Expressive 的 medium 按鈕（56dp）滿寬。
+ */
+@Composable
+private fun FirstBrushHero(text: String, onBrush: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(24.dp)) {
+            Text(stringResource(R.string.first_brush_title), style = MaterialTheme.typography.headlineSmall)
+            Gap(4.dp)
+            Text(text, style = MaterialTheme.typography.bodyLarge)
+            Gap(24.dp)
+            val h = ButtonDefaults.MediumContainerHeight
+            Button(
+                onClick = onBrush,
+                shapes = ButtonDefaults.shapesFor(h),
+                modifier = Modifier.fillMaxWidth().heightIn(min = h),
+                contentPadding = ButtonDefaults.contentPaddingFor(h),
+            ) { Text(stringResource(R.string.btn_brush_now), style = ButtonDefaults.textStyleFor(h)) }
+        }
     }
 }
 

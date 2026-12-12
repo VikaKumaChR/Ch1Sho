@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -67,13 +68,16 @@ fun DietCard(d: AppData, today: String, app: AppActions) {
         }
     }
 
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    // 標題「甜饮和甜食」是首頁的區段標題（不在卡片裡重複）；容器和刷牙那一組一樣：surfaceContainer、16dp 圓角（shapes.large）
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(stringResource(R.string.diet_title), style = MaterialTheme.typography.titleMedium)
             Text(
                 if (sugar.drink + sugar.sweet > 0) stringResource(R.string.diet_today, sugar.drink, sugar.sweet) else stringResource(R.string.diet_today_none),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
             )
             Gap(12.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

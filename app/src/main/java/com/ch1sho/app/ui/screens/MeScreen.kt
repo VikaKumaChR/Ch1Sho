@@ -42,6 +42,7 @@ import com.ch1sho.app.ui.CardsRoute
 import com.ch1sho.app.ui.Gap
 import com.ch1sho.app.ui.OobeRoute
 import com.ch1sho.app.ui.ReviewRoute
+import com.ch1sho.app.ui.SectionHeader
 import com.ch1sho.app.ui.Sym
 import com.ch1sho.app.ui.TimeDialog
 
@@ -57,14 +58,6 @@ fun MeScreen(d: AppData, now: Long, app: AppActions) {
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val clear = ListItemDefaults.colors(containerColor = Color.Transparent)
-
-    @Composable
-    fun Head(text: String) = Text(
-        text,
-        Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
-        style = MaterialTheme.typography.titleSmall,
-        color = cs.primary,
-    )
 
     @Composable
     fun NavRow(title: String, sub: String?, onClick: () -> Unit) = ListItem(
@@ -99,7 +92,7 @@ fun MeScreen(d: AppData, now: Long, app: AppActions) {
             }
 
             Column {
-                Head(stringResource(R.string.me_rhythm))
+                SectionHeader(stringResource(R.string.me_rhythm))
                 Card(Modifier.fillMaxWidth()) {
                     TimeRow(stringResource(R.string.wake), wake, "wake")
                     HorizontalDivider()
@@ -114,7 +107,7 @@ fun MeScreen(d: AppData, now: Long, app: AppActions) {
             }
 
             Column {
-                Head(stringResource(R.string.me_data))
+                SectionHeader(stringResource(R.string.me_data))
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text(stringResource(R.string.me_data_body), style = MaterialTheme.typography.bodyMedium)
