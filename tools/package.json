@@ -1,0 +1,12 @@
+{
+  "name": "ch1sho-android-tools",
+  "private": true,
+  "description": "齿守 Android 的生成工具（色票）。只在開發時用，不會打包進 App。",
+  "type": "module",
+  "scripts": {
+    "gen:colors": "node --import ./esm-ext-register.mjs gen_colors.mjs"
+  },
+  "dependencies": {
+    "@material/material-color-utilities": "0.4.0"
+  }
+}

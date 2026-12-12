@@ -1,0 +1,19 @@
+{
+ "source": "LXGW WenKai GB 1.530",
+ "license": "SIL OFL 1.1",
+ "family": "TK WenKai",
+ "weights": {
+  "400": {
+   "file": "tk_wenkai_regular.ttf",
+   "bytes": 76236,
+   "glyphs": 347
+  },
+  "500": {
+   "file": "tk_wenkai_medium.ttf",
+   "bytes": 76456,
+   "glyphs": 347
+  }
+ },
+ "chars": 145,
+ "missing": ""
+}
