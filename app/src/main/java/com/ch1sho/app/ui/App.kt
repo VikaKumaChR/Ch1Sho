@@ -112,12 +112,11 @@ fun Ch1ShoRoot(vm: AppViewModel) {
     Ch1ShoTheme(if (onOobe) oobeScheme ?: stageScheme else stageScheme) {
         CompositionLocalProvider(LocalSnackbar provides snackbar) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-                // 一週的進度只在背景的水波：今天（水面會動）、日曆、卡冊、2 週回顧（靜止）；我的、開場不放（小程式第四輪）。
-                // 計時頁自己畫（它沒有導覽列）
-                val onSub = dest?.hasRoute<CardsRoute>() == true || dest?.hasRoute<ReviewRoute>() == true
-                if (tab == 0 || tab == 1 || onSub) {
+                // 一週的進度只在背景的水波，而且只在第一層、看紀錄的兩頁：今天（水面會動）、日曆（靜止）。
+                // 卡冊、2 週回顧、計時頁是第二層或任務中的頁面，我的、開場也不放（README「水波的使用範圍」）。
+                if (tab == 0 || tab == 1) {
                     val week = Records.weekLevel(d, now)
-                    WaterBackground(week, week >= 1f - 1e-6f, animated = tab == 0, base = if (onSub) 0.dp else with(density) { navHeight.toDp() })
+                    WaterBackground(week, week >= 1f - 1e-6f, animated = tab == 0, base = with(density) { navHeight.toDp() })
                 }
                 Scaffold(
                     containerColor = Color.Transparent,

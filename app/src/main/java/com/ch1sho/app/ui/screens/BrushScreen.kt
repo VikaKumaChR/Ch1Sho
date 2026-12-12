@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -56,6 +57,7 @@ import com.ch1sho.app.data.Cards
 import com.ch1sho.app.data.Collection
 import com.ch1sho.app.data.Records
 import com.ch1sho.app.data.Stages
+import com.ch1sho.app.data.T
 import com.ch1sho.app.ui.AppActions
 import com.ch1sho.app.ui.BackfillSheet
 import com.ch1sho.app.ui.BedtimeSheet
@@ -70,12 +72,9 @@ import com.ch1sho.app.ui.HomeRoute
 import com.ch1sho.app.ui.LocalSnackbar
 import com.ch1sho.app.ui.RecallSheet
 import com.ch1sho.app.ui.Sym
-import com.ch1sho.app.ui.WaterBackground
 import com.ch1sho.app.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
-import com.ch1sho.app.data.T
 
 private const val TOTAL_MS = 120_000L
 private const val RING = 248f // dp，和小程式一樣
@@ -211,10 +210,8 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
     val progress = elapsed.toFloat() / TOTAL_MS
     val zones = stringArrayResource(R.array.zones)
     val cs = MaterialTheme.colorScheme
-    val week = Records.weekLevel(d, loadNow)
-
+    // 計時頁是任務中的頁面，不放一週進度的水波（README「水波的使用範圍」）
     Box(Modifier.fillMaxSize()) {
-        WaterBackground(week, week >= 1f - 1e-6f, animated = false, base = 0.dp)
         Column(Modifier.fillMaxSize()) {
             TopAppBar(
                 title = { Text(title) },

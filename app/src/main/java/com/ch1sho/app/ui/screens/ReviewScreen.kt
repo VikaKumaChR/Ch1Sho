@@ -44,7 +44,7 @@ import java.util.Locale
 
 /**
  * 2 週回顧（小程式 pages/review）：一週一張卡，三個數字上下對齊，方便和另一週比；第 14 天過完才顯示結果。
- * 從「我的」進來。
+ * 從「我的」進來。這一頁是第二層的頁面，不放一週進度的水波（README「水波的使用範圍」）。
  * 须知卡照「卡片裝飾規格」：前置 info＋左下徽章；三個數字列有引導圖示。
  */
 private fun one(x: Double) = String.format(Locale.ROOT, "%.1f", x)
