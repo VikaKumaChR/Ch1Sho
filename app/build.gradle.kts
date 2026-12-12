@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
+    implementation(libs.androidx.graphics.shapes)
     debugImplementation(libs.compose.ui.tooling)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)

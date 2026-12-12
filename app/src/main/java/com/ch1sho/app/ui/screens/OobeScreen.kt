@@ -1,10 +1,685 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+
 package com.ch1sho.app.ui.screens
 
-import androidx.compose.runtime.Composable
-import com.ch1sho.app.data.AppData
-import com.ch1sho.app.ui.AppActions
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.CornerRounding
+import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.rectangle
+import androidx.graphics.shapes.toPath
+import androidx.graphics.shapes.transformed
+import com.ch1sho.app.R
+import com.ch1sho.app.data.AppData
+import com.ch1sho.app.data.Assessment
+import com.ch1sho.app.data.Consent
+import com.ch1sho.app.data.NO_ANSWER
+import com.ch1sho.app.data.Oobe
+import com.ch1sho.app.data.Opening
+import com.ch1sho.app.data.Openings
+import com.ch1sho.app.data.Records
+import com.ch1sho.app.data.SavedAssessment
+import com.ch1sho.app.data.T
+import com.ch1sho.app.ui.AppActions
+import com.ch1sho.app.ui.BrushRoute
+import com.ch1sho.app.ui.CheckRow
+import com.ch1sho.app.ui.Gap
+import com.ch1sho.app.ui.HomeRoute
+import com.ch1sho.app.ui.LocalSnackbar
+import com.ch1sho.app.ui.Sym
+import com.ch1sho.app.ui.TimeDialog
+import com.ch1sho.app.ui.theme.LocalReducedMotion
+import com.ch1sho.app.ui.theme.OobeSchemes
+import kotlinx.coroutines.launch
 
-// 頁面骨架：之後的里程碑換成真的畫面
+/**
+ * 開場（小程式 pages/oobe）：一個畫面一步，中途離開，下次從同一步繼續。adjust＝從「我的 → 调整牙齿卫生状况」進來，只改小測。
+ * - 顏色：N0～N2 中性灰；小測和結果跟著評估（每答完一題才變一次，選「不想回答」不變）；之後換回首頁的起點顏色。
+ * - 小測一題一頁，答案是 MD3 Expressive 的分段清單＋單選按鈕，「不想回答」是最後一個選項；題目不預先選好。
+ * - 右下角半透明的類別圖示（4-sided cookie）在選了答案時變形成「下一步」按鈕，取消選擇再變回來（M3 Expressive shape morph：
+ *   androidx.graphics.shapes.Morph）。
+ * - 步驟之間用 MD3 forward／backward 轉場（舊的一步往左淡出，新的一步從右邊滑進來）。
+ * Android 沒有 N7／N9（微信訂閱提醒），見 data/Oobe.kt。
+ */
+private val NODES = setOf("N0", "N1", "N1K", "N2", "N3", "N4R", "N5", "N6")
+private val BRUSH_PERIODS = setOf("morning", "night", "late")
+
+// MD3 easing tokens（m3.material.io/styles/motion/easing-and-duration/tokens-specs）：轉場照小程式用 duration＋easing
+private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
+// 右下角圖示的位置（和小程式一樣）：320×320dp、超出右邊 76dp、下邊 48dp，向左傾斜 15°
+private const val ICON_SIZE = 320f
+private const val ICON_RIGHT = -76f
+private const val ICON_BOTTOM = -48f
+private const val ICON_ROTATE = -15f
+
+private val AnswersSaver = Saver<Map<String, Int>, String>(
+    save = { m -> m.entries.joinToString(";") { "${it.key}=${it.value}" } },
+    restore = { s -> if (s.isEmpty()) emptyMap() else s.split(";").associate { it.substringBefore("=") to it.substringAfter("=").toInt() } },
+)
+
 @Composable
-fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorScheme?) -> Unit) {}
+fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorScheme?) -> Unit) {
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val reduced = LocalReducedMotion.current
+
+    var node by rememberSaveable {
+        mutableStateOf(if (adjust) "N3" else d.oobe.node.takeIf { it in NODES } ?: "N0")
+    }
+    var qIndex by rememberSaveable { mutableIntStateOf(if (adjust) 0 else d.oobe.qIndex) }
+    var answers by rememberSaveable(stateSaver = AnswersSaver) {
+        mutableStateOf(if (adjust) d.assessment?.answers ?: d.oobe.answers else d.oobe.answers)
+    }
+    var selected by rememberSaveable { mutableIntStateOf(-1) }
+    var age14 by rememberSaveable { mutableStateOf(false) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    var wake by rememberSaveable { mutableStateOf(d.profile.wake ?: T.DEFAULT_WAKE) }
+    var bed by rememberSaveable { mutableStateOf(d.profile.bed ?: T.DEFAULT_BED) }
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    // 開場的兩個版本隨機抽一個，存在開場進度裡（中途離開再回來還是同一個）
+    val opening = remember { Openings.byId(d.oobe.opening) ?: Openings.pick() }
+    LaunchedEffect(Unit) {
+        if (!adjust && d.oobe.opening != opening.id) app.update { it.copy(oobe = it.oobe.copy(opening = opening.id)) }
+    }
+
+    fun persist(n: String, q: Int, a: Map<String, Int>) {
+        if (!adjust) app.update { it.copy(oobe = it.oobe.copy(node = n, qIndex = q, answers = a)) }
+    }
+
+    fun finish(waitFirst: Boolean) {
+        val now = System.currentTimeMillis()
+        app.update { s ->
+            val next = Records.ensureStart(s, now)
+            if (adjust) next else next.copy(oobe = next.oobe.copy(waitFirstBrush = waitFirst, node = Oobe.EXIT_WAIT))
+        }
+        app.nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
+    }
+
+    // 跳過不用問的題（例如幾乎不喝甜飲，就不問怎麼喝）
+    fun nextIndex(i: Int, a: Map<String, Int>): Int {
+        var k = i
+        while (k < Assessment.FLOW.size && Assessment.skipped(a, Assessment.byId(Assessment.FLOW[k]))) k += 1
+        return k
+    }
+
+    lateinit var advance: (String) -> Unit
+
+    fun go(n: String, q: Int, a: Map<String, Int> = answers) {
+        if (n == "N3") {
+            val i = nextIndex(q, a)
+            if (i >= Assessment.FLOW.size) {
+                node = "N3"
+                advance("next")
+                return
+            }
+            node = n
+            qIndex = i
+        } else {
+            if (n == "N6" && T.period(System.currentTimeMillis(), d.profile) !in BRUSH_PERIODS) {
+                finish(waitFirst = true) // 現在不是刷牙時間：結束開場，首頁顯示「第一次刷牙」
+                return
+            }
+            node = n
+            qIndex = 0
+        }
+        selected = -1
+        showAll = false
+        persist(node, qIndex, a)
+    }
+
+    advance = { action ->
+        val from = node
+        val hasScored = Assessment.QUESTIONS.any { Assessment.answered(answers, it) }
+        val next = Oobe.next(from, action, hasScored, T.period(System.currentTimeMillis(), d.profile))
+        if (from == "N3") {
+            val a = answers
+            app.update { it.copy(assessment = SavedAssessment(a, System.currentTimeMillis())) }
+        }
+        when {
+            // 調整牙齒衛生狀況：看完結果就回到「我的」；開場的其他步驟都不動
+            adjust && (next == "N5" || next == "N6" || next == Oobe.EXIT_WAIT || next == Oobe.BRUSH) -> app.nav.popBackStack()
+            next == Oobe.EXIT_WAIT -> finish(waitFirst = true)
+            next == Oobe.BRUSH -> {
+                persist("N6", 0, answers)
+                app.nav.navigate(BrushRoute(from = "oobe"))
+            }
+            else -> go(next, 0)
+        }
+    }
+
+    // 開場的顏色：N0～N2 中性灰；小測和結果跟著評估；之後換回首頁的起點顏色（null）
+    val scheme = when (node) {
+        in Oobe.GRAY_NODES -> OobeSchemes.Gray
+        in Oobe.ASSESS_NODES -> when (Assessment.stateOf(answers)) {
+            "good" -> OobeSchemes.Good
+            "watch" -> OobeSchemes.Watch
+            "risk" -> OobeSchemes.Risk
+            else -> OobeSchemes.Gray
+        }
+        else -> null
+    }
+    SideEffect { onScheme(scheme) }
+    val gray = scheme == OobeSchemes.Gray
+
+    val question = if (node == "N3") Assessment.byId(Assessment.FLOW[qIndex.coerceIn(0, Assessment.FLOW.size - 1)]) else null
+    val isTimes = question?.id == Assessment.TIMES.id
+    val result = if (node == "N4R") Assessment.evaluate(answers) else null
+    val catIcon = when {
+        question != null -> Assessment.catIcon(question.cat)
+        result != null -> Assessment.resultIcon(result.level)
+        else -> null
+    }
+    val wantButton = node == "N3" && (isTimes || selected != -1)
+
+    fun onNext() {
+        val q = question ?: return
+        if (!isTimes && selected == -1) {
+            scope.launch { snackbar.showSnackbar(context.getString(R.string.snack_pick)) }
+            return
+        }
+        var a = answers
+        if (isTimes) {
+            if (selected == NO_ANSWER) a = a + (q.id to NO_ANSWER)
+            else {
+                a = a - q.id
+                val w = wake
+                val b = bed
+                app.update { it.copy(profile = it.profile.copy(wake = w, bed = b)) }
+            }
+        } else a = a + (q.id to selected)
+        answers = a
+        if (qIndex + 1 < Assessment.FLOW.size) go("N3", qIndex + 1, a) else advance("next")
+    }
+
+    val density = LocalDensity.current
+    var boxW by remember { mutableFloatStateOf(0f) }
+    var boxH by remember { mutableFloatStateOf(0f) }
+    var originY by remember { mutableFloatStateOf(0f) }
+    var btnTop by remember { mutableFloatStateOf(-1f) }
+    var btnH by remember { mutableFloatStateOf(0f) }
+    var nextOn by remember { mutableStateOf(false) } // 「下一步」看得到了沒（形狀變成膠囊之後）
+
+    Box(
+        Modifier.fillMaxSize().onGloballyPositioned {
+            boxW = it.size.width.toFloat()
+            boxH = it.size.height.toFloat()
+            originY = it.positionInRoot().y
+        },
+    ) {
+        if (catIcon != null && boxW > 0f) {
+            CatMorph(catIcon, wantButton, gray, boxW, boxH, btnTop, btnH, reduced, nextOn) { nextOn = it }
+        }
+        Column(Modifier.fillMaxSize()) {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    if (adjust) IconButton({ app.nav.popBackStack() }) { Sym(R.drawable.ms_arrow_back, contentDescription = stringResource(R.string.back)) }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+            )
+            if (node != "N0") {
+                val target = (if (node == "N3") 20 + Math.round(44f * qIndex / Assessment.FLOW.size) else Oobe.PROGRESS[node] ?: 0) / 100f
+                val p by animateFloatAsState(target, if (reduced) snap() else MaterialTheme.motionScheme.defaultSpatialSpec(), label = "progress")
+                LinearProgressIndicator({ p }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+            }
+            AnimatedContent(
+                targetState = node to qIndex,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    if (reduced) fadeIn(tween(150, easing = LinearEasing)) togetherWith fadeOut(snap())
+                    else (slideInHorizontally(tween(300, 150, EmphasizedDecelerate)) { with(density) { 30.dp.roundToPx() } } +
+                        fadeIn(tween(300, 150, EmphasizedDecelerate))) togetherWith
+                        (slideOutHorizontally(tween(150, easing = EmphasizedAccelerate)) { -with(density) { 30.dp.roundToPx() } } +
+                            fadeOut(tween(150, easing = EmphasizedAccelerate)))
+                },
+                label = "step",
+            ) { (n, qi) ->
+                // 這一頁自己的題目（轉場時離開的那一頁照舊顯示它的題目）
+                val stepQ = if (n == "N3") Assessment.byId(Assessment.FLOW[qi.coerceIn(0, Assessment.FLOW.size - 1)]) else null
+                val stepTimes = stepQ?.id == Assessment.TIMES.id
+                val actions: @Composable ColumnScope.() -> Unit = when (n) {
+                    "N0" -> ({ MButton(stringResource(R.string.oobe_start), true, { advance("start") }) })
+                    "N1" -> ({
+                        MButton(stringResource(R.string.n1_know), true, {
+                            scope.launch { snackbar.showSnackbar(context.getString(R.string.snack_n1_know)) }
+                            advance("know")
+                        })
+                        Gap(12.dp)
+                        MButton(stringResource(R.string.n1_unsure), true, { advance("unsure") })
+                    })
+                    "N1K" -> ({ MButton(stringResource(R.string.n1k_ok), true, { advance("ok") }) })
+                    "N2" -> ({
+                        MButton(stringResource(R.string.n2_agree), true, {
+                            val now = System.currentTimeMillis()
+                            app.update { it.copy(profile = it.profile.copy(consent = Consent(questionnaire = true, age14 = true, at = now))) }
+                            advance("agree")
+                        }, enabled = age14)
+                        Gap(8.dp)
+                        TextButton({ advance("decline") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.n2_decline)) }
+                    })
+                    "N3" -> ({
+                        if (stepTimes || selected != -1) {
+                            val a by animateFloatAsState(
+                                if (nextOn) 1f else 0f,
+                                if (reduced || !nextOn) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
+                                label = "next",
+                            )
+                            MButton(
+                                stringResource(R.string.next_step), gray, ::onNext,
+                                Modifier.alpha(a).onGloballyPositioned {
+                                    btnTop = it.positionInRoot().y - originY
+                                    btnH = it.size.height.toFloat()
+                                },
+                            )
+                        }
+                    })
+                    "N4R" -> ({
+                        MButton(stringResource(R.string.n4r_ok), false, { advance("ok") })
+                        if (result != null && result.tips.size > 1) {
+                            Gap(8.dp)
+                            TextButton({ showAll = !showAll }, Modifier.fillMaxWidth()) {
+                                Text(stringResource(if (showAll) R.string.n4r_less else R.string.n4r_more))
+                            }
+                        }
+                    })
+                    "N5" -> ({ MButton(stringResource(R.string.btn_continue), false, { advance("next") }) })
+                    "N6" -> ({
+                        MButton(stringResource(R.string.n6_brush), true, { advance("brush") })
+                        Gap(8.dp)
+                        TextButton({ advance("later") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.btn_later_continue)) }
+                    })
+                    else -> ({})
+                }
+                Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).navigationBarsPadding()) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        when (n) {
+                            "N0" -> StepOpening(opening)
+                            "N1" -> Headline(stringResource(R.string.n1_title), top = 32)
+                            "N1K" -> StepKeys()
+                            "N2" -> StepConsent(age14) { age14 = it }
+                            "N3" -> if (stepQ != null) {
+                                Gap(8.dp)
+                                Text(stringResource(stepQ.text), style = MaterialTheme.typography.headlineSmall)
+                                Gap(16.dp)
+                                if (stepTimes) {
+                                    TimeField(stringResource(R.string.wake), wake, selected != NO_ANSWER) { picking = "wake" }
+                                    Gap(12.dp)
+                                    TimeField(stringResource(R.string.bed), bed, selected != NO_ANSWER) { picking = "bed" }
+                                    Gap(12.dp)
+                                    Options(emptyList(), selected) { selected = if (selected == it) -1 else it }
+                                } else {
+                                    Options(stepQ.options?.let { stringArrayResource(it).toList() }.orEmpty(), selected) {
+                                        selected = if (selected == it) -1 else it // 再點一次已選的答案＝取消選擇
+                                    }
+                                }
+                            }
+                            "N4R" -> StepResult(result, showAll)
+                            "N5" -> StepValues()
+                            "N6" -> {
+                                val late = T.period(System.currentTimeMillis(), d.profile) == "late"
+                                Headline(stringResource(if (late) R.string.n6_late_title else R.string.n6_title), top = 32)
+                                Gap(12.dp)
+                                Text(stringResource(if (late) R.string.n6_late_body else R.string.n6_body), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    }
+                    Column(Modifier.padding(top = 16.dp, bottom = 16.dp), content = actions)
+                }
+            }
+        }
+    }
+
+    picking?.let { k ->
+        TimeDialog(
+            value = if (k == "wake") wake else bed,
+            onPick = { v ->
+                if (k == "wake") wake = v else bed = v
+                picking = null
+            },
+            onDismiss = { picking = null },
+        )
+    }
+}
+
+/** MD3 Expressive 的 medium 按鈕（56dp）；filled＝true 是 filled，false 是 tonal */
+@Composable
+private fun MButton(text: String, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val h = ButtonDefaults.MediumContainerHeight
+    val m = modifier.fillMaxWidth().heightIn(min = h)
+    val pad = ButtonDefaults.contentPaddingFor(h)
+    val content: @Composable RowScope.() -> Unit = { Text(text, style = ButtonDefaults.textStyleFor(h)) }
+    if (filled) Button(onClick, ButtonDefaults.shapesFor(h), m, enabled, contentPadding = pad, content = content)
+    else FilledTonalButton(onClick, ButtonDefaults.shapesFor(h), m, enabled, contentPadding = pad, content = content)
+}
+
+@Composable
+private fun Headline(text: String, top: Int) {
+    Gap(top.dp)
+    Text(text, style = MaterialTheme.typography.headlineSmall)
+}
+
+@Composable
+private fun StepOpening(o: Opening) {
+    val cs = MaterialTheme.colorScheme
+    if (o.icon != null) {
+        Box(
+            Modifier.padding(start = 8.dp, top = 24.dp).size(168.dp).rotate(-15f)
+                .clip(MaterialShapes.Cookie4Sided.toShape()).background(cs.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) { Sym(o.icon, Modifier.size(80.dp), tint = cs.onPrimaryContainer) }
+    } else if (o.art != null) {
+        // B 版：第一輪的線稿（600×360），和 A 版的插圖一樣高、靠左
+        Image(painterResource(o.art), null, Modifier.padding(top = 24.dp).offset(x = (-16).dp).width(280.dp).heightIn(max = 168.dp))
+    }
+    Gap(24.dp)
+    // 標題在逗號後面換行（不然「牙齿」會被拆在兩行）
+    Text(stringResource(o.title).replaceFirst("，", "，\n"), style = MaterialTheme.typography.displaySmall)
+    Gap(16.dp)
+    Text(stringResource(o.body), style = MaterialTheme.typography.bodyLarge)
+}
+
+@Composable
+private fun StepKeys() {
+    Headline(stringResource(R.string.n1k_title), top = 32)
+    Gap(16.dp)
+    listOf(R.string.n1k_1, R.string.n1k_2, R.string.n1k_3).forEachIndexed { i, s ->
+        OutlinedCard(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+                Text(
+                    (i + 1).toString(),
+                    Modifier.width(28.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(stringResource(s), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Bullet(text: String, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium) {
+    Row(Modifier.padding(vertical = 4.dp)) {
+        Box(Modifier.padding(start = 2.dp, top = 9.dp, end = 8.dp).size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+        Text(text, style = style)
+    }
+}
+
+@Composable
+private fun StepConsent(age14: Boolean, onAge: (Boolean) -> Unit) {
+    Headline(stringResource(R.string.n2_title), top = 32)
+    Gap(12.dp)
+    Text(stringResource(R.string.n2_body), style = MaterialTheme.typography.bodyLarge)
+    Gap(16.dp)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Bullet(stringResource(R.string.n2_b1))
+            Bullet(stringResource(R.string.n2_b2))
+            Bullet(stringResource(R.string.n2_b3))
+        }
+    }
+    Gap(8.dp)
+    Box(Modifier.offset(x = (-12).dp)) { CheckRow(stringResource(R.string.n2_age), age14, onAge) }
+}
+
+/** MD3 Expressive 的分段清單＋單選按鈕；最後一個選項是「不想回答」 */
+@Composable
+private fun Options(labels: List<String>, selected: Int, onPick: (Int) -> Unit) {
+    val all = labels.mapIndexed { i, s -> i to s } + (NO_ANSWER to stringResource(R.string.no_answer))
+    val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        all.forEachIndexed { k, (i, label) ->
+            SegmentedListItem(
+                selected = selected == i,
+                onClick = { onPick(i) },
+                shapes = ListItemDefaults.segmentedShapes(k, all.size),
+                modifier = Modifier.semantics { role = Role.RadioButton },
+                leadingContent = { RadioButton(selected = selected == i, onClick = null) },
+                colors = colors,
+            ) { Text(label) }
+        }
+    }
+}
+
+/** 作息時間：唯讀的 MD3 filled text field，點一下打開時間選擇器；選了「不想回答」時停用 */
+@Composable
+private fun TimeField(label: String, value: String, enabled: Boolean, onOpen: () -> Unit) {
+    Box {
+        TextField(value, {}, Modifier.fillMaxWidth(), enabled = enabled, readOnly = true, label = { Text(label) })
+        if (enabled) Box(Modifier.matchParentSize().clickable(role = Role.Button, onClick = onOpen))
+    }
+}
+
+@Composable
+private fun StepResult(result: Assessment.Result?, showAll: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    Headline(stringResource(R.string.n4r_title), top = 16)
+    Gap(16.dp)
+    if (result != null) {
+        if (result.goods.isNotEmpty()) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(stringResource(R.string.n4r_goods), style = MaterialTheme.typography.titleMedium)
+                    Gap(8.dp)
+                    result.goods.forEach { Bullet(stringResource(it)) }
+                }
+            }
+            Gap(12.dp)
+        }
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = cs.primaryContainer)) {
+            Column(Modifier.padding(16.dp)) {
+                Text(stringResource(R.string.n4r_step), style = MaterialTheme.typography.titleMedium)
+                Gap(8.dp)
+                Text(stringResource(result.step), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        // 第一條已經在「最值得先做的一件事」，不再重複
+        if (showAll) {
+            result.tips.drop(1).forEach {
+                OutlinedCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text(stringResource(it), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+    Gap(16.dp)
+    Text(stringResource(R.string.n4r_note), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+}
+
+@Composable
+private fun StepValues() {
+    val cs = MaterialTheme.colorScheme
+    Headline(stringResource(R.string.n5_title), top = 24)
+    Gap(24.dp)
+    listOf(R.string.n5_1, R.string.n5_2, R.string.n5_3, R.string.n5_4).forEachIndexed { i, s ->
+        Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.padding(end = 12.dp).size(28.dp).clip(CircleShape).background(cs.primaryContainer), contentAlignment = Alignment.Center) {
+                Text((i + 1).toString(), color = cs.onPrimaryContainer, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            }
+            Text(stringResource(s), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+/**
+ * 右下角的類別圖示 ↔「下一步」：同一個形狀。平常是右下角的 cookie（primary-container、0.4），選了答案變形成按鈕的膠囊
+ * （不透明、按鈕的顏色），變好之後按鈕本身淡入、形狀藏起來。系統移除動畫時直接切換。
+ */
+@Composable
+private fun CatMorph(
+    icon: Int,
+    toButton: Boolean,
+    filled: Boolean,
+    w: Float,
+    h: Float,
+    btnTop: Float,
+    btnH: Float,
+    reduced: Boolean,
+    buttonVisible: Boolean,
+    onButtonVisible: (Boolean) -> Unit,
+) {
+    val density = LocalDensity.current
+    val cs = MaterialTheme.colorScheme
+    val d = density.density
+    val size = ICON_SIZE * d
+    val left = w - size - ICON_RIGHT * d
+    val top = h - size - ICON_BOTTOM * d
+    val cookie = remember(w, h) {
+        val m = android.graphics.Matrix().apply {
+            postScale(size, size)
+            postRotate(ICON_ROTATE, size / 2, size / 2)
+            postTranslate(left, top)
+        }
+        MaterialShapes.Cookie4Sided.transformed(m)
+    }
+    val canMorph = btnTop >= 0f && btnH > 0f
+    val morph = remember(w, btnTop, btnH, cookie) {
+        if (!canMorph) null
+        else {
+            val pad = 16 * d + 0.5f // 左右照頁面的內距；往裡縮一點，按鈕蓋上去時不露邊
+            val pill = RoundedPolygon.rectangle(
+                width = w - pad * 2,
+                height = btnH - 1f,
+                rounding = CornerRounding((btnH - 1f) / 2),
+                centerX = w / 2,
+                centerY = btnTop + btnH / 2,
+            )
+            Morph(cookie, pill)
+        }
+    }
+    val progress = remember { Animatable(if (toButton) 1f else 0f) }
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(toButton, canMorph) {
+        if (toButton && reduced) {
+            progress.snapTo(1f)
+            onButtonVisible(true)
+        } else if (toButton && !canMorph) {
+            onButtonVisible(false) // 還沒量到按鈕的位置：等下一次（量到了這個 effect 會重跑）
+        } else if (toButton) {
+            onButtonVisible(false)
+            launch {
+                progress.animateTo(1f, spatial)
+            }
+            kotlinx.coroutines.delay(280) // 形狀變得差不多是膠囊了，按鈕本身淡入
+            onButtonVisible(true)
+        } else {
+            onButtonVisible(false)
+            if (reduced) progress.snapTo(0f) else progress.animateTo(0f, spatial)
+        }
+    }
+    val p = progress.value
+    val btnColor = if (filled) cs.primary else cs.secondaryContainer
+    val hideShape = toButton && p >= 0.999f && buttonVisible
+    val path = remember { android.graphics.Path() }
+    if (!hideShape) {
+        Canvas(Modifier.fillMaxSize()) {
+            val shape = morph?.toPath(p.coerceIn(-0.1f, 1.1f), path) ?: cookie.toPath(path)
+            val c = lerp(cs.primaryContainer.copy(alpha = 0.4f), btnColor, (if (morph == null) 0f else p).coerceIn(0f, 1f))
+            drawPath(shape.asComposePath(), c)
+        }
+    }
+    // 圖示：320dp 的方框、向左傾斜 15°；往左上偏一點，露在按鈕上方。變成按鈕時先淡出、縮小
+    val iconA by animateFloatAsState(if (toButton) 0f else 1f, if (reduced) snap() else MaterialTheme.motionScheme.fastEffectsSpec(), label = "catIcon")
+    val iconS by animateFloatAsState(if (toButton) 0.6f else 1f, if (reduced) snap() else MaterialTheme.motionScheme.fastSpatialSpec(), label = "catIconScale")
+    Box(
+        Modifier.offset(x = with(density) { left.toDp() }, y = with(density) { top.toDp() }).size(ICON_SIZE.dp).rotate(ICON_ROTATE),
+    ) {
+        AnimatedContent(icon, Modifier.offset(x = (ICON_SIZE * 0.45f - 60).dp, y = (ICON_SIZE * 0.4f - 60).dp), label = "catIconSwap",
+            transitionSpec = { fadeIn(tween(if (reduced) 0 else 300, easing = EmphasizedDecelerate)) togetherWith fadeOut(snap()) }) { id ->
+            Sym(id, Modifier.size(120.dp).scale(iconS).alpha(iconA * 0.4f), tint = cs.onPrimaryContainer)
+        }
+    }
+}
