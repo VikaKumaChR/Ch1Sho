@@ -1,11 +1,15 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package com.ch1sho.app.ui.screens
 
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,14 +20,20 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.WavyProgressIndicatorDefaults
+import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +48,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringArrayResource
@@ -73,11 +88,30 @@ import com.ch1sho.app.ui.LocalSnackbar
 import com.ch1sho.app.ui.RecallSheet
 import com.ch1sho.app.ui.Sym
 import com.ch1sho.app.ui.theme.LocalReducedMotion
+import kotlin.math.PI
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val TOTAL_MS = 120_000L
 private const val RING = 248f // dp，和小程式一樣
+
+/**
+ * 計時環的波浪（README「波浪參數」）：
+ * - 官方預設的波長 15dp 是給 48dp 的指示器用的（WaveSize token）；放到 248dp 會變成約 51 個波，看起來像鋸齒（Prob04-2）。
+ *   MD3 progress indicators：「The waveform should scale with the size so the proportions look the same across sizes」，
+ *   所以波長按尺寸放大，讓一圈和 48dp 時一樣約 9 個波。
+ * - 振幅（0～1，官方預設 1）降到 [WAVE_AMP]，波比較淺、比較平順；開頭 10% 和最後 5% 一樣是平的（照官方 indicatorAmplitude）。
+ */
+private const val WAVES_PER_TURN = 9
+private const val WAVE_AMP = 0.25f
+private val RING_WAVELENGTH = (2 * PI * (RING / 2 - 2f) / WAVES_PER_TURN).toFloat().dp
+private val calmAmplitude: (Float) -> Float = { p -> if (p <= 0.1f || p >= 0.95f) 0f else WAVE_AMP }
+
+/** MD3 standard easing（md.sys.motion.easing.standard；material3 1.5.0 MotionTokens.EasingStandardCubicBezier） */
+private val StandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/** MD3 extra-long4 = 1000ms：給不需要使用者操作的環境動效（ambient transitions） */
+private const val PULSE_HALF_MS = 1000
 private const val CHAR_FADE_MS = 200f // 每個字浮現的淡入時間（小程式 .ch 的 200ms）
 private const val SHEET_AFTER_MS = 1000L // 刷滿後先看到勾落定、星星在閃，再問只喝白開水（小程式第九輪）
 
@@ -225,32 +259,43 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Gap(16.dp)
+                val zone = minOf(3, (elapsed / 30_000).toInt())
                 Box(Modifier.size(RING.dp), contentAlignment = Alignment.Center) {
                     if (phase == "done" && resultOk) {
                         CheckMorphCanvas(doneT.value, RING / 2 - 2f - 1.6f, cs.primary, Modifier.size(RING.dp))
                     } else {
+                        if (phase == "running" || phase == "paused") {
+                            ZoneQuadrants(zone, pulsing = phase == "running" && !reduced, reduced = reduced, Modifier.matchParentSize())
+                        }
                         CircularWavyProgressIndicator(
                             progress = { progress },
                             modifier = Modifier.size(RING.dp),
                             color = cs.primary,
                             trackColor = cs.secondaryContainer,
+                            amplitude = calmAmplitude,
+                            wavelength = RING_WAVELENGTH,
+                            waveSpeed = WavyProgressIndicatorDefaults.CircularWavelength, // 線速度維持官方預設的 15dp/s，波長拉長後一個波要走約 5.5 秒
                         )
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        // 中間的時間：膠囊（MD3 full 圓角），不屬於任何象限，畫在象限上面，不會被高亮蓋到
+                        Surface(shape = CircleShape, color = cs.surfaceContainerHigh) {
                             val left = ((TOTAL_MS - elapsed + 999) / 1000).coerceAtLeast(0)
-                            Text("%d:%02d".format(left / 60, left % 60), style = MaterialTheme.typography.displayLarge)
-                            if (phase == "running" || phase == "paused") {
-                                Text(
-                                    stringResource(R.string.zone_to, zones[minOf(3, (elapsed / 30_000).toInt())]),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = cs.primary,
-                                )
-                            } else if (phase == "done") {
-                                Text(stringResource(R.string.brush_done_early), style = MaterialTheme.typography.titleMedium)
-                            }
+                            Text(
+                                "%d:%02d".format(left / 60, left % 60),
+                                Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.displayMedium,
+                            )
                         }
                     }
                 }
                 Gap(16.dp)
+                // 換區的文字移到計時環下面（不壓在象限上）；和象限高亮講同一件事，要不要只留給讀屏見 README 待確認
+                if (phase == "running" || phase == "paused") {
+                    Text(stringResource(R.string.zone_to, zones[zone]), style = MaterialTheme.typography.titleMedium, color = cs.primary)
+                    Gap(16.dp)
+                } else if (phase == "done" && !resultOk) {
+                    Text(stringResource(R.string.brush_done_early), style = MaterialTheme.typography.titleMedium)
+                    Gap(8.dp)
+                }
                 if (phase == "done" && !resultOk) {
                     Text(stringResource(R.string.brush_early_note), style = MaterialTheme.typography.bodyLarge)
                     Gap(16.dp)
@@ -380,6 +425,60 @@ private fun DykBlock(dyk: Dyk, elapsed: Long, early: Boolean, kept: Int, reduced
                 Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.bodyMedium,
             )
+        }
+    }
+}
+
+/**
+ * 換區的方位（README「計時器方位」）：照 Prob04-1 的十字，把計時環裡面分成四個象限。
+ * - 順序和文字一樣：右上 → 右下 → 左下 → 左上，每 30 秒換一次；剛好和進度環走過的那四分之一對齊。
+ * - 「右上」是使用者自己的右上（看著螢幕的方向），畫面不做鏡像。
+ * - 形狀是 MaterialShapes 的 Fan（四分之一圓、圓角），旋轉 90° 放到四個象限；位置全部從這個元件實際的尺寸算，不寫死座標。
+ * - 沒輪到的象限：surfaceContainerLow（很淡，只讓人看到「分成四塊」）；輪到的：primaryContainer，慢慢呼吸——
+ *   亮暗各 1000ms（MD3 extra-long4、standard easing），一個循環 2 秒＝每秒 0.5 次，遠低於 WCAG 2.3.1 的每秒 3 次；亮暗差也小。
+ * - 暫停時、系統移除動畫時：不呼吸，改成靜態的高亮。
+ */
+@Composable
+private fun ZoneQuadrants(zone: Int, pulsing: Boolean, reduced: Boolean, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val fan = MaterialShapes.Fan.toPath()
+    val pulse = remember { Animatable(1f) }
+    LaunchedEffect(pulsing) {
+        if (!pulsing) {
+            pulse.snapTo(1f)
+            return@LaunchedEffect
+        }
+        while (true) {
+            pulse.animateTo(0f, tween(PULSE_HALF_MS, easing = StandardEasing))
+            pulse.animateTo(1f, tween(PULSE_HALF_MS, easing = StandardEasing))
+        }
+    }
+    // 換到下一個象限：新的慢慢亮起來、舊的慢慢退掉（motionScheme 的 slow effects）
+    val weights = (0..3).map { q ->
+        animateFloatAsState(
+            targetValue = if (q == zone) 1f else 0f,
+            animationSpec = if (reduced) snap() else MaterialTheme.motionScheme.slowEffectsSpec(),
+            label = "zone$q",
+        )
+    }
+    Canvas(modifier) {
+        val c = center
+        val ringStroke = 4.dp.toPx() // WavyProgressIndicatorDefaults 的 circular stroke（ActiveThickness 4dp）
+        val gap = 6.dp.toPx() // 象限之間沿著十字留的縫
+        val inset = 10.dp.toPx() // 和波浪環之間留的距離（含波的振幅）
+        val inner = size.minDimension / 2 - ringStroke - inset
+        // Fan 的大圓角最遠到邊長的 1.08 倍左右；除以 1.09 讓它不碰到環
+        val side = (inner - gap / 2) / 1.09f
+        for (q in 0..3) {
+            val w = weights[q].value
+            val active = lerp(cs.primaryContainer.copy(alpha = 0.55f), cs.primaryContainer, pulse.value)
+            val color = lerp(cs.surfaceContainerLow, active, w)
+            rotate(90f * q, pivot = c) {
+                // 右上象限：Fan 的直角在左下（靠近圓心）、圓弧在右上
+                translate(left = c.x + gap / 2, top = c.y - gap / 2 - side) {
+                    scale(side, side, pivot = Offset.Zero) { drawPath(fan, color) }
+                }
+            }
         }
     }
 }
