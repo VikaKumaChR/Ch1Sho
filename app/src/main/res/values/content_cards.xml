@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 tools/import_content.mjs 從小程式 data/cards.js 原樣產生，勿手改。 -->
+<resources>
+    <string name="card_cat_teeth">牙齿知识</string>
+    <string name="card_cat_history">牙科历史</string>
+    <string name="card_cat_dentist">牙医在想什么</string>
+    <string name="card_cat_tools">护理工具</string>
+    <string name="card_h1_title">约 5.9 万年前，有人处理过一颗蛀牙</string>
+    <string name="card_h1_question">人类从什么时候开始“治牙”？</string>
+    <string-array name="card_h1_parts">
+        <item>考古学家在俄罗斯阿尔泰山区的一个洞穴里，找到一颗约 5.9 万年前的尼安德特人臼齿。</item>
+        <item>蛀洞里留着反复刮削的痕迹，研究者用同类石器在现代牙齿上做实验，痕迹对得上。</item>
+        <item>他们认为，这是目前已知最早的牙科治疗证据。</item>
+    </string-array>
+    <string name="card_h1_tip">我们不用再靠石器了：今天刷满两分钟就好。</string>
+    <string name="card_h1_extra">这颗牙被处理之后还继续使用，研究者认为那次处理可能真的有帮助。</string>
+    <string name="card_k1_title">早晚两次，哪一次更重要？</string>
+    <string name="card_k1_question">早晚两次刷牙，哪一次更重要？</string>
+    <string-array name="card_k1_parts">
+        <item>建议每天用含氟牙膏刷牙两次，每次至少两分钟。</item>
+        <item>其中，晚上睡前那次更重要。</item>
+        <item>刷完之后，就不再吃东西了。</item>
+    </string-array>
+    <string name="card_k1_tip">今晚刷完牙，接下来只喝白开水。</string>
+    <string name="card_k1_extra">齿守把“刷完只喝白开水”放进了睡前刷牙这一步，就是为了守住睡前这一次。</string>
+    <string name="card_t1_title">含氟牙膏：安全、有效的防蛀方法</string>
+    <string name="card_t1_question">含氟牙膏到底有没有用？</string>
+    <string-array name="card_t1_parts">
+        <item>用含氟牙膏刷牙是安全、有效的防龋措施。</item>
+        <item>每天早晚各一次，就是最基本的保护。</item>
+    </string-array>
+    <string name="card_t1_tip">看一眼你的牙膏包装，有没有注明含氟。</string>
+    <string name="card_t1_extra">定期专业涂氟主要针对儿童、老年人，以及有多颗龋齿或正在做正畸的青少年。</string>
+    <string name="card_d1_title">没疼没痒，为什么也建议检查？</string>
+    <string name="card_d1_question">牙齿不疼，还需要去检查吗？</string>
+    <string-array name="card_d1_parts">
+        <item>大多数口腔疾病早期没有明显症状，自己不容易察觉。</item>
+        <item>所以建议每年至少做 1～2 次口腔检查，早发现、早治疗。</item>
+    </string-array>
+    <string name="card_d1_tip">想一想：你上一次口腔检查是什么时候？</string>
+    <string name="card_d1_extra">如果已经有牙疼、牙龈出血等不适，不用等，直接去正规医疗机构的口腔科看看。</string>
+    <string name="card_k2_title">甜食：少吃一点，也要少吃几次</string>
+    <string name="card_k2_question">爱吃甜的，怎么调整比较好？</string>
+    <string-array name="card_k2_parts">
+        <item>经常吃太多高糖食物、喝太多碳酸饮料，会引发龋病或让牙齿敏感。</item>
+        <item>建议不只是少吃，还要减少吃的次数。</item>
+    </string-array>
+    <string name="card_k2_tip">今天把其中一杯甜饮料换成白开水。</string>
+    <string name="card_k2_extra">吃完东西及时漱口，也是建议里的一部分。</string>
+    <string name="card_t2_title">牙刷多久换一次？</string>
+    <string name="card_t2_question">你的牙刷用多久了？</string>
+    <string-array name="card_t2_parts">
+        <item>建议每三个月换一次牙刷。</item>
+        <item>如果刷毛已经变形、外翻或倒毛，不用等到三个月，及时换。</item>
+    </string-array>
+    <string name="card_t2_tip">看看你的牙刷：刷毛还是直的吗？</string>
+    <string name="card_t2_extra">顺便记得一人一刷一口杯，不和别人共用。</string>
+    <string name="card_h2_title">尼安德特人也用“牙签”</string>
+    <string name="card_h2_question">几万年前的人，会清理牙缝吗？</string>
+    <string-array name="card_h2_parts">
+        <item>同一颗尼安德特人牙齿上还有几道沟痕，研究者认为和经常使用牙签有关。</item>
+        <item>清理牙缝这件事，人类可能做了很久。</item>
+    </string-array>
+    <string name="card_h2_tip">今天试试用牙线或牙间隙刷，清洁一处牙缝。</string>
+    <string name="card_h2_extra">除了刷牙，每天还要清洁牙缝。</string>
+    <string name="card_t3_title">牙线和牙间隙刷：照顾牙缝</string>
+    <string name="card_t3_question">只刷牙，够吗？</string>
+    <string-array name="card_t3_parts">
+        <item>除了刷牙，每天还要用牙线或牙间隙刷清洁牙缝。</item>
+        <item>这样做是为了预防邻面龋。</item>
+    </string-array>
+    <string name="card_t3_tip">今天先清洁一处牙缝试试。</string>
+    <string name="card_t3_extra">明天的卡片会讲“邻面龋”是什么。</string>
+    <string name="card_k3_title">邻面龋：藏在牙缝里的蛀牙</string>
+    <string name="card_k3_question">什么是邻面龋？</string>
+    <string-array name="card_k3_parts">
+        <item>邻面龋长在两颗牙相邻的那一面，也就是牙缝里。</item>
+        <item>所以建议每天用牙线或牙间隙刷清洁牙缝，预防邻面龋。</item>
+    </string-array>
+    <string name="card_k3_tip">刷完牙后，用牙线清洁一处牙缝。</string>
+    <string name="card_d2_title">戴牙套的青少年，为什么更需要涂氟？</string>
+    <string name="card_d2_question">正在矫正牙齿，要注意什么？</string>
+    <string-array name="card_d2_parts">
+        <item>“已经有多颗龋齿”或“正在做正畸治疗”的青少年，属于龋病高风险人群。</item>
+        <item>这些青少年更应该接受专业涂氟。</item>
+    </string-array>
+    <string name="card_d2_tip">如果你或家里的青少年正在戴牙套，复诊时可以问问医生要不要涂氟。</string>
+    <string name="card_k4_title">糖，不只关系到体重</string>
+    <string name="card_k4_question">饮食和牙齿有多大关系？</string>
+    <string-array name="card_k4_parts">
+        <item>高糖、高脂、高盐的饮食，和肥胖、糖尿病、冠心病、脑卒中有关，也和龋病、牙周病密切相关。</item>
+        <item>口腔健康和全身健康，是连在一起的。</item>
+    </string-array>
+    <string name="card_k4_tip">今天的一餐里，加一份新鲜蔬菜或水果。</string>
+    <string name="card_t4_title">吃完东西，先漱个口</string>
+    <string name="card_t4_question">吃完饭，最简单的一步是什么？</string>
+    <string-array name="card_t4_parts">
+        <item>有一句很简单的建议：进食后及时漱口。</item>
+        <item>早晚刷牙、饭后漱口，都是值得养成的日常习惯。</item>
+    </string-array>
+    <string name="card_t4_tip">下一餐吃完，顺手漱个口。</string>
+    <string name="card_t5_title">一人一刷一口杯</string>
+    <string name="card_t5_question">牙刷可以和家人共用吗？</string>
+    <string-array name="card_t5_parts">
+        <item>不建议。</item>
+        <item>建议一人一刷一口杯。</item>
+    </string-array>
+    <string name="card_t5_tip">检查一下：家里的牙刷有没有分清楚？</string>
+    <string name="card_k5_title">多吃新鲜蔬果，牙齿也受益</string>
+    <string name="card_k5_question">吃什么对牙齿比较好？</string>
+    <string-array name="card_k5_parts">
+        <item>建立科学的膳食模式、多吃新鲜蔬果，有利于预防龋病、牙周病和牙酸蚀症。</item>
+        <item>这样的饮食也有利于预防肥胖、糖尿病等慢性病。</item>
+    </string-array>
+    <string name="card_k5_tip">今天用一份水果，代替一份甜点。</string>
+    <string name="card_d3_title">牙齿磕伤了，第一时间做什么？</string>
+    <string name="card_d3_question">牙齿不小心磕伤了，怎么办？</string>
+    <string-array name="card_d3_parts">
+        <item>一旦牙齿受伤，应尽快去医院就诊。</item>
+        <item>大人遇到这种情况，也别自己处理，尽快看医生。</item>
+    </string-array>
+    <string name="card_d3_tip">把离你最近的正规医院口腔科记在手机里。</string>
+    <string name="card_t6_title">冲牙器适合什么情况？</string>
+    <string name="card_t6_question">冲牙器适合谁用？</string>
+    <string-array name="card_t6_parts">
+        <item>种植牙和固定假牙不能摘下来，周围容易留下食物残渣和细菌。</item>
+        <item>除了刷牙，还要配合牙间隙刷和冲牙器。</item>
+    </string-array>
+    <string name="card_t6_tip">如果你有种植牙或固定假牙，下次检查时问问医生怎么清洁。</string>
+    <string name="card_n1_title">熬夜时，也让嘴巴“下班”</string>
+    <string name="card_n1_question">熬夜的晚上，睡前要做什么？</string>
+    <string-array name="card_n1_parts">
+        <item>晚上睡前刷牙更重要，刷牙后不再进食。</item>
+        <item>所以熬夜时，齿守建议你在真正睡前再刷一次，之后只喝白开水。</item>
+        <item>熬夜时吃了东西的话，先漱个口。</item>
+    </string-array>
+    <string name="card_n1_tip">今晚睡前，再刷一次两分钟。</string>
+</resources>

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 tools/import_content.mjs 從小程式 data/assessment.js 原樣產生，勿手改。 -->
+<resources>
+    <string name="q_s1_text">一天里，你大概会喝几杯奶茶、果汁或其他甜饮？</string>
+    <string-array name="q_s1_options">
+        <item>几乎不喝</item>
+        <item>1 杯</item>
+        <item>2 杯及以上</item>
+    </string-array>
+    <string name="q_s1_good">甜饮喝得不多</string>
+    <string name="q_s1_tip">甜饮不用一下子戒掉。先试试少一杯，比如把其中一杯换成白开水。</string>
+    <string name="q_s2_text">一杯奶茶或甜饮，你通常怎么喝完？</string>
+    <string-array name="q_s2_options">
+        <item>半小时内喝完</item>
+        <item>边做事边喝，一两个小时</item>
+        <item>断断续续喝一整天</item>
+    </string-array>
+    <string name="q_s2_good">甜饮喝得干脆，不拖太久</string>
+    <string name="q_s2_tip">喝甜饮时，试试一次喝完，别一小口一小口喝一整天。</string>
+    <string name="q_s3_text">甜点、糖果、饼干这类甜食，你一天大概吃几次？</string>
+    <string-array name="q_s3_options">
+        <item>几乎不吃</item>
+        <item>1 次</item>
+        <item>2 次及以上</item>
+    </string-array>
+    <string name="q_s3_good">甜食吃得不多</string>
+    <string name="q_s3_tip">甜食试试少吃一次；吃完顺手漱个口。</string>
+    <string name="q_n1_text">晚上刷完牙以后，你还会再吃东西或喝饮料（白开水除外）吗？</string>
+    <string-array name="q_n1_options">
+        <item>几乎不会</item>
+        <item>每周 1～3 晚</item>
+        <item>每周 4 晚以上</item>
+    </string-array>
+    <string name="q_n1_good">刷完牙后能管住嘴</string>
+    <string name="q_n1_tip">晚上刷完牙，就让嘴巴“下班”吧：之后只喝白开水。我们从今晚开始。</string>
+    <string name="q_c1_text">你平时怎么刷牙？</string>
+    <string-array name="q_c1_options">
+        <item>早晚各一次，每次刷满两分钟</item>
+        <item>早晚各一次，但没注意时间</item>
+        <item>一天一次，或者不一定</item>
+    </string-array>
+    <string name="q_c1_good">早晚刷牙，每次刷满两分钟</string>
+    <string name="q_c1_tip">先把晚上睡前这一次固定下来，用齿守的两分钟计时刷满。</string>
+    <string name="q_c2_text">牙缝里的东西，你一般怎么清理？</string>
+    <string-array name="q_c2_options">
+        <item>每天用牙线或牙间隙刷</item>
+        <item>有时用牙线或牙间隙刷</item>
+        <item>几乎不用</item>
+    </string-array>
+    <string name="q_c2_good">每天清洁牙缝</string>
+    <string name="q_c2_tip">试试每天用一次牙线或牙间隙刷，清洁牙缝。</string>
+    <string name="q_c3_text">你用的牙膏含氟吗？</string>
+    <string-array name="q_c3_options">
+        <item>含氟</item>
+        <item>不确定</item>
+        <item>不含氟</item>
+    </string-array>
+    <string name="q_c3_good">用的是含氟牙膏</string>
+    <string name="q_c3_tip">下次买牙膏时，留意包装上有没有写含氟。</string>
+    <string name="q_r1_text">一周大概有几晚过了零点才睡？</string>
+    <string-array name="q_r1_options">
+        <item>0 晚</item>
+        <item>1～2 晚</item>
+        <item>3～4 晚</item>
+        <item>5 晚以上</item>
+    </string-array>
+    <string name="q_r1_tip">熬夜的晚上，真正睡前再刷一次牙，之后只喝白开水。</string>
+    <string name="q_r2_text">你通常几点起床、几点睡？</string>
+    <string name="q_y1_text">你的年龄段是？</string>
+    <string-array name="q_y1_options">
+        <item>14～17 岁</item>
+        <item>18～24 岁</item>
+        <item>25～34 岁</item>
+        <item>35～44 岁</item>
+        <item>45 岁及以上</item>
+    </string-array>
+    <string name="q_keep_going">继续保持。今晚刷完牙后只喝白开水，齿守帮你记着。</string>
+    <string name="diet_note_afterbrush">刷完牙后还吃了甜的。下次吃完先漱口，睡前再刷一次牙。</string>
+    <string name="diet_note_drink">甜饮可以试试少一杯，换成白开水。</string>
+    <string name="diet_note_sweet">甜食可以试试少吃一次，吃完漱个口。</string>
+    <string name="diet_note_fine">这天甜的吃得不多。</string>
+</resources>
