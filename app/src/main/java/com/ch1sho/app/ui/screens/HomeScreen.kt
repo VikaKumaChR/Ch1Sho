@@ -1,9 +1,259 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.ch1sho.app.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
+import com.ch1sho.app.R
 import com.ch1sho.app.data.AppData
+import com.ch1sho.app.data.Records
+import com.ch1sho.app.data.Stages
+import com.ch1sho.app.data.Status
+import com.ch1sho.app.data.T
 import com.ch1sho.app.ui.AppActions
+import com.ch1sho.app.ui.BackfillSheet
+import com.ch1sho.app.ui.BedtimeSheet
+import com.ch1sho.app.ui.BlockButton
+import com.ch1sho.app.ui.BlockText
+import com.ch1sho.app.ui.BrushRoute
+import com.ch1sho.app.ui.Gap
+import com.ch1sho.app.ui.LocalSnackbar
+import com.ch1sho.app.ui.RecallSheet
+import com.ch1sho.app.ui.Sheet
+import com.ch1sho.app.ui.SheetTitle
+import com.ch1sho.app.ui.Sym
+import com.ch1sho.app.ui.dateWithWeekday
+import kotlinx.coroutines.launch
 
-// 頁面骨架：之後的里程碑換成真的畫面
+/** 睡前的時段開始前多久，可以從睡前那張卡提早去計時（小程式第六輪暫定：3 小時，預設 15:00 起） */
+private const val EARLY_BEDTIME_MIN = 180
+
+@androidx.annotation.StringRes
+fun stageLabel(id: String) = when (id) {
+    "morning" -> R.string.stage_morning
+    "midday" -> R.string.stage_midday
+    "bedtime" -> R.string.stage_bedtime
+    "late" -> R.string.stage_late
+    else -> R.string.brush_title
+}
+
+@androidx.annotation.StringRes
+private fun stageSub(id: String) = when (id) {
+    "morning" -> R.string.sub_morning
+    "midday" -> R.string.sub_midday
+    "bedtime" -> R.string.sub_bedtime
+    else -> R.string.sub_late
+}
+
+/**
+ * 一張階段卡：state＝on（已完成）／mixed（睡前刷了，但沒確認只喝白開水）／off；
+ * act＝backfill（補記）／water（問一次只喝白開水）／again（吃了以後再刷一次）／early（睡前提早：直接去計時）；
+ * 沒有動作而且還沒做的（時段還沒到）停用——不能提前確認。start＝顯示「开始刷」；again＝顯示「再刷一次」。
+ */
+private data class StageItem(val id: String, val state: ToggleableState, val act: String, val start: Boolean, val again: Boolean) {
+    val disabled get() = state == ToggleableState.Off && act.isEmpty()
+}
+
+/** 現在這個時段要刷的（和計時頁的判斷一樣） */
+fun currentStage(st: Status, now: Long, d: AppData): String {
+    val w = Stages.stageAt(now, d.profile)
+    return if (w == "bedtime" && st.bedtime && st.late && !st.lateDone) "late" else w
+}
+
+private fun stageItems(d: AppData, st: Status, now: Long, cur: String, waitFirst: Boolean): List<StageItem> {
+    val can = Records.backfillable(d, now)
+    val ids = Stages.ALL + if (st.late) listOf("late") else emptyList()
+    val next = Records.nightNext(d, Records.today(d, now))
+    return ids.map { id ->
+        val state = when (id) {
+            "late" -> if (st.lateDone) ToggleableState.On else ToggleableState.Off
+            "bedtime" -> if (st.bedtime) (if (st.water) ToggleableState.On else ToggleableState.Indeterminate) else ToggleableState.Off
+            else -> if (st.has(id)) ToggleableState.On else ToggleableState.Off
+        }
+        var act = ""
+        if (state == ToggleableState.Off && id in can) act = "backfill"
+        if (state == ToggleableState.Indeterminate) act = if (next == "again") "again" else "water"
+        // 要提前睡（睡前的時段 3 小時內就開始）：點睡前那張卡的核取方塊，直接去計時，刷滿兩分鐘算睡前刷牙
+        if (id == "bedtime" && state == ToggleableState.Off && act.isEmpty() && !waitFirst &&
+            Stages.windowStarted("bedtime", now + EARLY_BEDTIME_MIN * 60_000L, d.profile)
+        ) act = "early"
+        StageItem(
+            id = id,
+            state = state,
+            act = act,
+            start = id == cur && state == ToggleableState.Off && !waitFirst,
+            again = act == "again" && !(st.late && !st.lateDone),
+        )
+    }
+}
+
+/**
+ * 今天（小程式 pages/home）：
+ * - 背景水波＝這一週的進度（畫在 App.kt，只有這一頁水面會動）。
+ * - 每日進度只在刷牙的卡片：左邊核取方塊（點沒勾的＝補記），右邊「开始刷」只在現在這個時段那張卡。
+ * - 甜飲、甜食的卡片在 DietCard.kt。「你知道吗」在計時頁揭示，這裡不顯示解鎖進度。
+ */
 @Composable
-fun HomeScreen(d: AppData, now: Long, app: AppActions) {}
+fun HomeScreen(d: AppData, now: Long, app: AppActions) {
+    val today = Records.today(d, now)
+    val st = Records.statusOf(d, today)
+    val waitFirst = d.oobe.waitFirstBrush && !d.oobe.done
+    val cur = currentStage(st, now, d)
+    val items = stageItems(d, st, now, cur, waitFirst)
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    var bedStep by remember { mutableStateOf<String?>(null) }
+    var backfillStage by remember { mutableStateOf<String?>(null) }
+
+    // 打開這一頁：定下開始那天、看熬夜後護理該不該出現
+    LaunchedEffect(today, now / 60_000) {
+        app.update { Records.checkLate(Records.ensureStart(it, now), now) }
+    }
+
+    fun snack(text: String) = scope.launch { snackbar.showSnackbar(text) }
+
+    fun onWater(yes: Boolean) {
+        val at = System.currentTimeMillis()
+        val next = Records.answerWater(d, today, yes, at)
+        app.update { Records.answerWater(it, today, yes, at) }
+        when {
+            !yes -> bedStep = "eat"
+            Records.needsLateQuestion(next, today) -> bedStep = "late"
+            else -> {
+                bedStep = null
+                snack(context.getString(R.string.snack_good_night))
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text(dateWithWeekday(today)) },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+        )
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // 還沒完成第一次計時刷牙
+            if (waitFirst) {
+                val (morning, night) = T.suggestedTimes(d.profile)
+                val clock = T.clockMin(now)
+                val wait = { hm: String -> (T.parseHM(hm) - clock + 1440) % 1440 }
+                val text = if (wait(morning) <= wait(night)) {
+                    if (clock < T.parseHM(morning) && clock >= Records.dayStart(d)) stringResource(R.string.first_today_morning, morning)
+                    else stringResource(R.string.first_tomorrow_morning, morning)
+                } else stringResource(R.string.first_tonight, night)
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.first_brush_title), style = MaterialTheme.typography.titleMedium)
+                            Text(text, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Button({ app.nav.navigate(BrushRoute(from = "oobe")) }) { Text(stringResource(R.string.btn_brush_now)) }
+                    }
+                }
+            }
+
+            items.forEach { it ->
+                val title = stringResource(stageLabel(it.id))
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TriStateCheckbox(
+                            state = it.state,
+                            onClick = if (it.act.isEmpty()) null else {
+                                {
+                                    when (it.act) {
+                                        "backfill" -> backfillStage = it.id
+                                        "water" -> bedStep = "water"
+                                        "again" -> app.nav.navigate(BrushRoute(again = true))
+                                        "early" -> app.nav.navigate(BrushRoute(stage = "bedtime"))
+                                    }
+                                }
+                            },
+                            modifier = Modifier.semantics { contentDescription = title },
+                            enabled = !it.disabled,
+                        )
+                        Column(Modifier.weight(1f).padding(start = 4.dp, top = 8.dp, bottom = 8.dp)) {
+                            Text(title, style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(stageSub(it.id)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (it.start) {
+                            Button({ app.nav.navigate(BrushRoute()) }) { Text(stringResource(R.string.btn_start_brush)) }
+                        } else if (it.again) {
+                            Button({ app.nav.navigate(BrushRoute(again = true)) }) { Text(stringResource(R.string.btn_again)) }
+                        }
+                    }
+                }
+            }
+
+        }
+    }
+
+    // ---------- 面板 ----------
+    bedStep?.let { step ->
+        BedtimeSheet(
+            step = step,
+            onWater = ::onWater,
+            onLate = { late ->
+                app.update { Records.answerLate(it, today, late, System.currentTimeMillis()) }
+                bedStep = null
+                snack(context.getString(if (late) R.string.snack_see_you_later else R.string.snack_good_night))
+            },
+            onClose = { bedStep = null },
+        )
+    }
+    backfillStage?.let { stage ->
+        BackfillSheet(
+            label = stringResource(stageLabel(stage)),
+            onConfirm = {
+                val at = System.currentTimeMillis()
+                val (_, r) = Records.backfill(d, stage, at)
+                app.update { Records.backfill(it, stage, at).first }
+                backfillStage = null
+                if (r.ok && (stage == "bedtime" || stage == "late")) bedStep = "water"
+            },
+            onCancel = { backfillStage = null },
+        )
+    }
+    if (bedStep == null && backfillStage == null && Records.needsRecall(d, today)) {
+        RecallSheet { v -> app.update { Records.setNight(it, T.addDays(today, -1), v, "morning", System.currentTimeMillis()) } }
+    }
+}
