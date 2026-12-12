@@ -30,6 +30,8 @@ ICONS = [
     ("psychiatry", "fill1"), ("potted_plant", "fill1"), ("local_florist", "fill1"),
     # 卡片裝飾規格（README「卡片裝飾」）：須知的前置圖示、2 週回顧的徽章和數字列
     ("info", "default"), ("compare_arrows", "default"), ("water_drop", "default"),
+    # 開場作息：起床、入睡兩列的前置圖示（入睡用下面的 bedtime；和「不想回答」的單選按鈕對齊）
+    ("wb_sunny", "default"),
     # 卡冊每張卡的徽章圖示（data/Content.kt 的 Cards.badge）
     ("history_edu", "default"), ("nature_people", "default"), ("routine", "default"), ("search", "default"),
     ("cookie", "default"), ("nutrition", "default"), ("science", "default"), ("event_repeat", "default"),

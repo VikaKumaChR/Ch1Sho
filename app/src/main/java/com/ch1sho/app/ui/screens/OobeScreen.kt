@@ -54,7 +54,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
@@ -394,11 +393,9 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                                 Text(stringResource(stepQ.text), style = MaterialTheme.typography.headlineSmall)
                                 Gap(16.dp)
                                 if (stepTimes) {
-                                    TimeField(stringResource(R.string.wake), wake, selected != NO_ANSWER) { picking = "wake" }
-                                    Gap(12.dp)
-                                    TimeField(stringResource(R.string.bed), bed, selected != NO_ANSWER) { picking = "bed" }
-                                    Gap(12.dp)
-                                    Options(emptyList(), selected) { selected = if (selected == it) -1 else it }
+                                    TimesGroup(wake, bed, selected == NO_ANSWER, onOpen = { picking = it }) {
+                                        selected = if (selected == NO_ANSWER) -1 else NO_ANSWER
+                                    }
                                 } else {
                                     Options(stepQ.options?.let { stringArrayResource(it).toList() }.orEmpty(), selected) {
                                         selected = if (selected == it) -1 else it // 再點一次已選的答案＝取消選擇
@@ -534,12 +531,42 @@ private fun Options(labels: List<String>, selected: Int, onPick: (Int) -> Unit) 
     }
 }
 
-/** 作息時間：唯讀的 MD3 filled text field，點一下打開時間選擇器；選了「不想回答」時停用 */
+/**
+ * 作息題：起床、入睡、不想回答放在同一組分段清單裡，和其他題的選項同一套容器、形狀、字級、選取方式（README「開場一致性」）。
+ * - 起床、入睡：點整列打開 MD3 時間選擇器；時間在右邊（titleMedium、primary，和「我的 → 作息」一樣）。
+ * - 前置圖示讓兩列的文字和「不想回答」的單選按鈕對齊（leading 一律 24dp）。
+ * - 選了「不想回答」時，時間兩列停用。
+ */
 @Composable
-private fun TimeField(label: String, value: String, enabled: Boolean, onOpen: () -> Unit) {
-    Box {
-        TextField(value, {}, Modifier.fillMaxWidth(), enabled = enabled, readOnly = true, label = { Text(label) })
-        if (enabled) Box(Modifier.matchParentSize().clickable(role = Role.Button, onClick = onOpen))
+private fun TimesGroup(wake: String, bed: String, noAnswer: Boolean, onOpen: (String) -> Unit, onNoAnswer: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val colors = ListItemDefaults.segmentedColors(containerColor = cs.surfaceContainer)
+    val rows = listOf(Triple("wake", R.string.wake, R.drawable.ms_wb_sunny), Triple("bed", R.string.bed, R.drawable.ms_bedtime))
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        rows.forEachIndexed { k, (key, label, icon) ->
+            SegmentedListItem(
+                onClick = { onOpen(key) },
+                shapes = ListItemDefaults.segmentedShapes(k, rows.size + 1),
+                enabled = !noAnswer,
+                leadingContent = { Sym(icon) },
+                trailingContent = {
+                    Text(
+                        if (key == "wake") wake else bed,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (noAnswer) Color.Unspecified else cs.primary,
+                    )
+                },
+                colors = colors,
+            ) { Text(stringResource(label)) }
+        }
+        SegmentedListItem(
+            selected = noAnswer,
+            onClick = onNoAnswer,
+            shapes = ListItemDefaults.segmentedShapes(rows.size, rows.size + 1),
+            modifier = Modifier.semantics { role = Role.RadioButton },
+            leadingContent = { RadioButton(selected = noAnswer, onClick = null) },
+            colors = colors,
+        ) { Text(stringResource(R.string.no_answer)) }
     }
 }
 
