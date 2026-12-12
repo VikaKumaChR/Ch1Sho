@@ -28,6 +28,13 @@ ICONS = [
     ("cake", "fill1"), ("bedtime", "fill1"), ("schedule", "fill1"), ("accessibility_new", "default"),
     # 評估結果的圖示（植物的三個階段，RESULT_ICONS）
     ("psychiatry", "fill1"), ("potted_plant", "fill1"), ("local_florist", "fill1"),
+    # 卡片裝飾規格（README「卡片裝飾」）：須知的前置圖示、2 週回顧的徽章和數字列
+    ("info", "default"), ("compare_arrows", "default"), ("water_drop", "default"),
+    # 卡冊每張卡的徽章圖示（data/Content.kt 的 Cards.badge）
+    ("history_edu", "default"), ("nature_people", "default"), ("routine", "default"), ("search", "default"),
+    ("cookie", "default"), ("nutrition", "default"), ("science", "default"), ("event_repeat", "default"),
+    ("gesture", "default"), ("local_drink", "default"), ("stethoscope", "default"), ("face", "default"),
+    ("medical_services", "default"), ("bedtime", "default"),
 ]
 
 

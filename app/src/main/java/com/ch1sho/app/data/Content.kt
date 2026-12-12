@@ -61,6 +61,32 @@ object Cards {
     ).associateBy { it.id }
 
     /** 每天抽卡的範圍（16 張；熬夜卡 N1 不在裡面） */
+    /**
+     * 卡冊裡每張卡左下角徽章的圖示（README「卡片裝飾」）：講這張卡的主題，不講分類（分類已經在分頁標籤上）。
+     * 只是裝飾，不是健康說法；想換哪一張，改這裡就好。
+     */
+    @DrawableRes
+    fun badge(id: String): Int = when (id) {
+        "H1" -> R.drawable.ms_history_edu // 約 5.9 萬年前處理過蛀牙
+        "H2" -> R.drawable.ms_nature_people // 尼安德特人也用「牙籤」
+        "K1" -> R.drawable.ms_routine // 早晚兩次（日和月）
+        "K2" -> R.drawable.ms_cake // 甜食
+        "K3" -> R.drawable.ms_search // 藏在牙縫裡的蛀牙
+        "K4" -> R.drawable.ms_cookie // 糖
+        "K5" -> R.drawable.ms_nutrition // 新鮮蔬果
+        "T1" -> R.drawable.ms_science // 含氟牙膏
+        "T2" -> R.drawable.ms_event_repeat // 牙刷多久換一次
+        "T3" -> R.drawable.ms_gesture // 牙線
+        "T4" -> R.drawable.ms_local_drink // 吃完先漱口
+        "T5" -> R.drawable.ms_person // 一人一刷一口杯
+        "T6" -> R.drawable.ms_water_drop // 沖牙器
+        "D1" -> R.drawable.ms_stethoscope // 定期檢查
+        "D2" -> R.drawable.ms_face // 戴牙套的青少年
+        "D3" -> R.drawable.ms_medical_services // 牙齒磕傷
+        "N1" -> R.drawable.ms_bedtime // 熬夜
+        else -> R.drawable.ms_dentistry
+    }
+
     val ORDER = listOf("H1", "K1", "T1", "D1", "K2", "T2", "H2", "T3", "K3", "D2", "K4", "T4", "T5", "K5", "D3", "T6")
 
     data class Reveal(val full: Boolean, val shown: Int)
