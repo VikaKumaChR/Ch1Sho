@@ -22,7 +22,6 @@ import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -57,6 +56,7 @@ import com.ch1sho.app.ui.BlockButton
 import com.ch1sho.app.ui.BlockText
 import com.ch1sho.app.ui.BrushRoute
 import com.ch1sho.app.ui.Gap
+import com.ch1sho.app.ui.ControlListItem
 import com.ch1sho.app.ui.LocalSnackbar
 import com.ch1sho.app.ui.RecallSheet
 import com.ch1sho.app.ui.SectionHeader
@@ -299,30 +299,16 @@ private fun StageRow(
     onAct: (() -> Unit)?,
     trailing: @Composable () -> Unit,
 ) {
-    val leading = @Composable { TriStateCheckbox(state = item.state, onClick = null, enabled = !item.disabled) }
-    val supporting = @Composable { Text(stringResource(stageSub(item.id))) }
-    val sem = Modifier.semantics {
-        toggleableState = item.state
-        if (onAct != null) role = Role.Checkbox
-    }
-    if (onAct != null) {
-        SegmentedListItem(
-            onClick = onAct,
-            shapes = shapes,
-            modifier = sem,
-            leadingContent = leading,
-            trailingContent = trailing,
-            supportingContent = supporting,
-            colors = colors,
-        ) { Text(title) }
-    } else {
-        SegmentedListItem(
-            shapes = shapes,
-            modifier = sem,
-            leadingContent = leading,
-            trailingContent = trailing,
-            supportingContent = supporting,
-            colors = colors,
-        ) { Text(title) }
-    }
+    ControlListItem(
+        shapes = shapes,
+        modifier = Modifier.semantics {
+            toggleableState = item.state
+            if (onAct != null) role = Role.Checkbox
+        },
+        control = { TriStateCheckbox(state = item.state, onClick = null, enabled = !item.disabled) },
+        onClick = onAct,
+        colors = colors,
+        supportingContent = { Text(stringResource(stageSub(item.id))) },
+        trailingContent = trailing,
+    ) { Text(title) }
 }

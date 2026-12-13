@@ -1,13 +1,10 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package com.ch1sho.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -138,20 +135,16 @@ fun BackfillSheet(label: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
 }
 
 /**
- * 表單裡的一行核取（開場 N2 的年齡、補記面板的確認）：官方 ListItem 的 checked 版本，整列都能點（觸控範圍整列）。
- * 核取方塊只顯示狀態（onCheckedChange＝null，一律 24dp），所以不需要再個別往左推。
- * 這不是容器裡的清單，左右內距 0，核取方塊和上面的文字左緣對齊；上下內距照 ListItemDefaults.ContentPadding。
+ * 表單裡的一行核取（開場 N2 的年齡、補記面板的確認）：和首頁、開場選項同一個元件 [ControlListItem]（README「清單與核取」），
+ * 自己是一組（只有一列）；左右內距 16dp，勾了只換容器色，核取方塊不會貼邊（Prob08）。
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CheckRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    val pad = ListItemDefaults.ContentPadding
-    ListItem(
+    ControlListItem(
+        shapes = ListItemDefaults.segmentedShapes(0, 1),
+        control = { Checkbox(checked, onCheckedChange = null) },
         checked = checked,
-        onCheckedChange = onChange,
-        leadingContent = { Checkbox(checked, onCheckedChange = null) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding()),
+        onClick = { onChange(!checked) },
     ) { Text(text) }
 }
 

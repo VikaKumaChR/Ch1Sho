@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -39,6 +43,76 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) = Text(
     style = MaterialTheme.typography.titleSmall,
     color = MaterialTheme.colorScheme.primary,
 )
+
+/**
+ * 專案裡唯一的「有核取方塊或單選按鈕的列」（README「清單與核取」）：M3 Expressive SegmentedListItem。
+ * - 左右內距照 ListItem 預設的 16dp（ListItemDefaults.ContentPadding），選取時只換容器色、位置不變。
+ * - [control] 只顯示狀態（Checkbox／RadioButton 的 onClick＝null，一律 24dp），點擊交給整列：觸控範圍是整列。
+ * - [checked]＝核取（官方 checked 版本，讀屏是可切換的）；[selected]＝單選（官方 selected 版本）；都沒有＝一般可點的列（例如作息的時間列）。
+ * Prob08：表單裡原本另外用 ListItem＋左右內距 0，勾了以後出現已選取的色塊，核取方塊就貼在色塊邊上。現在只剩這一種寫法。
+ */
+@Composable
+fun ControlListItem(
+    shapes: ListItemShapes,
+    modifier: Modifier = Modifier,
+    control: (@Composable () -> Unit)? = null,
+    checked: Boolean? = null,
+    selected: Boolean? = null,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    colors: ListItemColors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    supportingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    when {
+        onClick != null && checked != null -> SegmentedListItem(
+            checked = checked,
+            onCheckedChange = { onClick() },
+            shapes = shapes,
+            modifier = modifier,
+            enabled = enabled,
+            leadingContent = control,
+            trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            colors = colors,
+            content = content,
+        )
+        onClick != null && selected != null -> SegmentedListItem(
+            selected = selected,
+            onClick = onClick,
+            shapes = shapes,
+            modifier = modifier,
+            enabled = enabled,
+            leadingContent = control,
+            trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            colors = colors,
+            content = content,
+        )
+        onClick != null -> SegmentedListItem(
+            onClick = onClick,
+            shapes = shapes,
+            modifier = modifier,
+            enabled = enabled,
+            leadingContent = control,
+            trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            colors = colors,
+            content = content,
+        )
+        else -> SegmentedListItem(
+            shapes = shapes,
+            modifier = modifier,
+            enabled = enabled,
+            leadingContent = control,
+            trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            colors = colors,
+            content = content,
+        )
+    }
+}
 
 /** 徽章：MaterialShapes 的 Cookie9Sided（邊緣圓潤的扇貝形，不用 Burst 那類尖角的），上面一個 Material Symbol */
 private val BADGE = 52.dp

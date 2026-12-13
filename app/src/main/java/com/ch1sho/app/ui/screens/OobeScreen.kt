@@ -51,7 +51,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -114,6 +113,7 @@ import com.ch1sho.app.ui.CheckRow
 import com.ch1sho.app.ui.Gap
 import com.ch1sho.app.ui.HomeRoute
 import com.ch1sho.app.ui.LocalSnackbar
+import com.ch1sho.app.ui.ControlListItem
 import com.ch1sho.app.ui.Sym
 import com.ch1sho.app.ui.TimeDialog
 import com.ch1sho.app.ui.theme.LocalReducedMotion
@@ -519,12 +519,12 @@ private fun Options(labels: List<String>, selected: Int, onPick: (Int) -> Unit) 
     val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         all.forEachIndexed { k, (i, label) ->
-            SegmentedListItem(
-                selected = selected == i,
-                onClick = { onPick(i) },
+            ControlListItem(
                 shapes = ListItemDefaults.segmentedShapes(k, all.size),
                 modifier = Modifier.semantics { role = Role.RadioButton },
-                leadingContent = { RadioButton(selected = selected == i, onClick = null) },
+                control = { RadioButton(selected = selected == i, onClick = null) },
+                selected = selected == i,
+                onClick = { onPick(i) },
                 colors = colors,
             ) { Text(label) }
         }
@@ -544,11 +544,11 @@ private fun TimesGroup(wake: String, bed: String, noAnswer: Boolean, onOpen: (St
     val rows = listOf(Triple("wake", R.string.wake, R.drawable.ms_wb_sunny), Triple("bed", R.string.bed, R.drawable.ms_bedtime))
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         rows.forEachIndexed { k, (key, label, icon) ->
-            SegmentedListItem(
-                onClick = { onOpen(key) },
+            ControlListItem(
                 shapes = ListItemDefaults.segmentedShapes(k, rows.size + 1),
+                control = { Sym(icon) },
+                onClick = { onOpen(key) },
                 enabled = !noAnswer,
-                leadingContent = { Sym(icon) },
                 trailingContent = {
                     Text(
                         if (key == "wake") wake else bed,
@@ -559,12 +559,12 @@ private fun TimesGroup(wake: String, bed: String, noAnswer: Boolean, onOpen: (St
                 colors = colors,
             ) { Text(stringResource(label)) }
         }
-        SegmentedListItem(
-            selected = noAnswer,
-            onClick = onNoAnswer,
+        ControlListItem(
             shapes = ListItemDefaults.segmentedShapes(rows.size, rows.size + 1),
             modifier = Modifier.semantics { role = Role.RadioButton },
-            leadingContent = { RadioButton(selected = noAnswer, onClick = null) },
+            control = { RadioButton(selected = noAnswer, onClick = null) },
+            selected = noAnswer,
+            onClick = onNoAnswer,
             colors = colors,
         ) { Text(stringResource(R.string.no_answer)) }
     }
