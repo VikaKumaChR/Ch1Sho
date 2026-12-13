@@ -202,6 +202,7 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     // 結果頁卡片上的類別圖示看得到了沒：從最後一題進來時先藏著，等「下一步」飛進卡片角落（M2）之後才出現
     var marksOn by rememberSaveable { mutableStateOf(true) }
+    var dockDone by rememberSaveable { mutableStateOf(true) } // 飛的那組淡出完了沒（和卡片的圖示交叉淡入淡出）
     var stepCardBottom by remember { mutableFloatStateOf(-1f) }
     // 開場的兩個版本隨機抽一個，存在開場進度裡（中途離開再回來還是同一個）
     val opening = remember { Openings.byId(d.oobe.opening) ?: Openings.pick() }
@@ -254,6 +255,7 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
         } else {
             if (n == "N4R") {
                 marksOn = reduced || node != "N3"
+                dockDone = marksOn
                 stepCardBottom = -1f
             }
             if (n == "N6" && T.period(System.currentTimeMillis(), d.profile) !in BRUSH_PERIODS) {
@@ -320,7 +322,7 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
     }
     val catIcon = lastMark[0] as Int
     val catShape = lastMark[1] as RoundedPolygon
-    val docking = node == "N4R" && !marksOn
+    val docking = node == "N4R" && !dockDone
     val dock = if (docking && result != null && stepCardBottom >= 0f) Dock(stepCardBottom, quizShape(result.stepCat), Assessment.catIcon(result.stepCat)) else null
     val wantButton = node == "N3" && (isTimes || selected != -1)
 
@@ -364,7 +366,8 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
             Box(Modifier.fillMaxSize().zIndex(if (docking) 1f else 0f)) {
                 CatMorph(
                     catIcon, catShape, wantButton, gray, boxW, boxH, btnTop, btnH, reduced, nextOn, { nextOn = it },
-                    present = question != null, docking = docking, dock = dock, onDocked = { marksOn = true },
+                    present = question != null, docking = docking, dock = dock,
+                    onDocked = { marksOn = true }, onDockDone = { dockDone = true },
                 )
             }
         }
@@ -967,6 +970,7 @@ private fun CatMorph(
     docking: Boolean,
     dock: Dock?,
     onDocked: () -> Unit,
+    onDockDone: () -> Unit,
 ) {
     val density = LocalDensity.current
     val cs = MaterialTheme.colorScheme
@@ -1015,7 +1019,7 @@ private fun CatMorph(
         }
     }
     val presence by animateFloatAsState(
-        if (present || docking) 1f else 0f,
+        if (present) 1f else 0f,
         if (reduced) snap() else tween(PAGE_EXIT_MS.toInt(), easing = if (present) EmphasizedDecelerate else EmphasizedAccelerate),
         label = "catPresence",
     )
@@ -1045,8 +1049,9 @@ private fun CatMorph(
         if (dockPoly == null) return@LaunchedEffect // 還沒量到卡片：先停在原地
         delay(PAGE_EXIT_MS) // 舊頁先淡出（M2：150ms 起才開始飛）
         dockP.animateTo(1f, motion.slowSpatialSpec())
-        onDocked()
+        onDocked() // 卡片自己的圖示開始淡入，飛的那組同時淡出
         moverA.animateTo(0f, motion.fastEffectsSpec())
+        onDockDone()
     }
     if (docking) {
         if (moverA.value > 0f) {
