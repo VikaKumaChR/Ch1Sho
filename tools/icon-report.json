@@ -179,6 +179,8 @@
     }
   ],
   "brand": [
+    "drawable/brand_sky.xml",
+    "drawable/brand_ridge.xml",
     "drawable/brand_crown.xml",
     "drawable/brand_earth.xml"
   ]

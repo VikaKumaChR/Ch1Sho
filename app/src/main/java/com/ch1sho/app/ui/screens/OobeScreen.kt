@@ -27,6 +27,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -216,6 +219,8 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
             openingButton = true
         }
     }
+    // N1 的牙齒山冒出問號（M6）也只在開場播一次；關閉動畫時不播
+    var knowPlayed by rememberSaveable { mutableStateOf(adjust || reduced) }
     LaunchedEffect(Unit) {
         if (!adjust && d.oobe.opening != opening.id) app.update { it.copy(oobe = it.oobe.copy(opening = opening.id)) }
     }
@@ -472,7 +477,7 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                                 openingReady = true
                                 app.update { it.copy(oobe = it.oobe.copy(openingTyped = true)) }
                             }
-                            "N1" -> Headline(stringResource(R.string.n1_title), top = 32)
+                            "N1" -> StepKnow(play = !knowPlayed) { knowPlayed = true }
                             "N1K" -> StepKeys()
                             "N2" -> StepConsent(age14) { age14 = it }
                             "N3" -> if (stepQ != null) {
@@ -536,11 +541,113 @@ private fun Headline(text: String, top: Int) {
     Text(text, style = MaterialTheme.typography.headlineSmall)
 }
 
-/** 開場金句的節奏（動效 M1；Figma motion 頁 M1）：品牌圖先出來，400ms 後第一拍逐字、停半拍、第二拍逐字，再出正文和按鈕 */
+/** 開場品牌圖的邊長（N0、N1 一樣，接得上） */
+private val BRAND_SIZE = 128.dp
+
+/**
+ * 山脊、牙冠沉到底時往下移多少（圖示邊長的比例）：預設圖示原圖 1024 裡，牙冠頂 y 319、山脊頂 y 522，大地上緣最低 753；
+ * 都移到 y≈770 以下，整個藏在大地後面。
+ */
+private const val CROWN_SINK = 0.44f
+private const val RIDGE_SINK = 0.25f
+
+/**
+ * 品牌圖（README「品牌圖跟著文字動」）：預設桌面圖示的四個圖層原樣疊起來（tools/gen_icon.py 從 IconResource 的 SVG 拆的），
+ * 天空、山脊、牙冠，大地在最上層。[ridge]、[crown] 是下沉的比例（0＝原位＝預設圖示，1＝整個沉在大地後面），在 graphicsLayer 裡讀。
+ * 牙冠不往上超過原位：原圖牙冠的底只比大地上緣低一點，往上會露出一條縫，所以過衝只留在往下那一邊。
+ */
+@Composable
+private fun BrandArt(side: Dp, modifier: Modifier = Modifier, ridge: () -> Float = { 0f }, crown: () -> Float = { 0f }) {
+    IconArt(R.drawable.brand_sky, side, MaterialTheme.shapes.extraLarge, modifier) { layer ->
+        Image(
+            painterResource(R.drawable.brand_ridge), null,
+            Modifier.requiredSize(layer).graphicsLayer { translationY = ridge() * RIDGE_SINK * side.toPx() },
+        )
+        Image(
+            painterResource(R.drawable.brand_crown), null,
+            Modifier.requiredSize(layer).graphicsLayer { translationY = crown().coerceAtLeast(0f) * CROWN_SINK * side.toPx() },
+        )
+        Image(painterResource(R.drawable.brand_earth), null, Modifier.requiredSize(layer))
+    }
+}
+
+/** 動效 M6：N1 進頁後牙冠縮一下（150ms）再探出來（500ms），頭頂冒出一大一小兩個問號 */
+private const val KNOW_DUCK_AT_MS = 250L
+private const val KNOW_DUCK_MS = 150
+private const val KNOW_UP_MS = 500
+private const val KNOW_Q_AT_MS = 450L
+private const val KNOW_Q2_LAG_MS = 120L
+private const val KNOW_DUCK = 0.12f
+
+/**
+ * N1「你知道怎么刷牙、怎么护牙吗？」（Prob11-2；README「品牌圖跟著文字動」）：上方是和 N0 同一個品牌圖，
+ * 牙冠縮一下再探出來，頭頂冒出一大一小兩個問號（好奇、關注）。只在開場播一次（[play]）；沒播時直接是問號已經冒出來的樣子。
+ * 圖是裝飾，讀屏只讀問題。
+ */
+@Composable
+private fun StepKnow(play: Boolean, onPlayed: () -> Unit) {
+    val crown = remember { Animatable(0f) }
+    val q1 = remember { Animatable(if (play) 0f else 1f) }
+    val q2 = remember { Animatable(if (play) 0f else 1f) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        if (!play) return@LaunchedEffect
+        onPlayed() // 開始播就算播過（中途離開再回來不重播）
+        scope.launch {
+            delay(KNOW_DUCK_AT_MS)
+            crown.animateTo(KNOW_DUCK, tween(KNOW_DUCK_MS, easing = FastOutSlowInEasing))
+            crown.animateTo(0f, tween(KNOW_UP_MS, easing = ExpressiveDefaultSpatial))
+        }
+        scope.launch {
+            delay(KNOW_Q_AT_MS)
+            q1.animateTo(1f, tween(KNOW_UP_MS, easing = LinearEasing))
+        }
+        scope.launch {
+            delay(KNOW_Q_AT_MS + KNOW_Q2_LAG_MS)
+            q2.animateTo(1f, tween(KNOW_UP_MS, easing = LinearEasing))
+        }
+    }
+    Box(Modifier.padding(top = 24.dp).size(BRAND_SIZE)) {
+        BrandArt(BRAND_SIZE, crown = { crown.value })
+        // 從牙冠頂冒出來（中心的位置是圖示邊長的比例），往右上飛、放大、歪一點
+        Question({ q1.value }, 36.dp, Offset(0.58f, 0.32f), Offset(0.84f, 0.02f), 14f)
+        Question({ q2.value }, 22.dp, Offset(0.58f, 0.32f), Offset(1.06f, 0.20f), -10f)
+    }
+    Headline(stringResource(R.string.n1_title), top = 24)
+}
+
+/** 冒出來的問號：[p] 0→1 是線性的進度，位置和大小走 default spatial（略過衝），透明度在前 40% 走 default effects */
+@Composable
+private fun Question(p: () -> Float, glyph: Dp, from: Offset, to: Offset, tilt: Float) {
+    val color = MaterialTheme.colorScheme.primary
+    Sym(
+        R.drawable.ms_question_mark,
+        Modifier.size(glyph).graphicsLayer {
+            val t = p()
+            val e = ExpressiveDefaultSpatial.transform(t)
+            val side = BRAND_SIZE.toPx()
+            val half = glyph.toPx() / 2f
+            translationX = (from.x + (to.x - from.x) * e) * side - half
+            translationY = (from.y + (to.y - from.y) * e) * side - half
+            val sc = 0.3f + 0.7f * e
+            scaleX = sc
+            scaleY = sc
+            rotationZ = tilt * e
+            alpha = ExpressiveDefaultEffects.transform((t / 0.4f).coerceAtMost(1f))
+        },
+        tint = color,
+    )
+}
+
+/**
+ * 開場金句的節奏（動效 M1；Figma motion 頁 M1）：品牌圖先出來（只有天空和大地），400ms 後第一拍逐字＋山脊升起、停半拍、
+ * 第二拍逐字＋牙冠升起，再出正文和按鈕。圖層升起的時間＝那一拍的字數 × 70ms＋[RISE_TAIL_MS]（最後略過衝再落定）。
+ */
 private const val TYPE_START_MS = 400L
 private const val TYPE_CHAR_MS = 70L
 private const val TYPE_BEAT_PAUSE_MS = 500L
 private const val TYPE_AFTER_MS = 120L
+private const val RISE_TAIL_MS = 300L
 
 /**
  * N0（welcome）。Prob06-1：文字上方是品牌圖（A 版＝預設桌面圖示；B 版照舊是線稿）。
@@ -555,6 +662,10 @@ private fun StepOpening(o: Opening, play: Boolean, ready: Boolean, onTyped: () -
     val cut = if (comma < 0) full.length else comma + 1
     var shown by remember { mutableIntStateOf(if (play) 0 else full.length) }
     var started by remember { mutableStateOf(!play) }
+    // 品牌圖的山脊、牙冠下沉多少（1＝整個在大地後面，0＝預設圖示）。用這一頁的 scope 跑：打完字 play 變成 false 時，最後的落定不會被切掉
+    val ridge = remember { Animatable(if (play) 1f else 0f) }
+    val crown = remember { Animatable(if (play) 1f else 0f) }
+    val artScope = rememberCoroutineScope()
     LaunchedEffect(play) {
         if (!play) {
             shown = full.length
@@ -562,11 +673,14 @@ private fun StepOpening(o: Opening, play: Boolean, ready: Boolean, onTyped: () -
         }
         started = true
         delay(TYPE_START_MS)
+        artScope.launch { ridge.animateTo(0f, tween((cut * TYPE_CHAR_MS + RISE_TAIL_MS).toInt(), easing = ExpressiveSlowSpatial)) }
         for (k in 1..cut) {
             shown = k
             delay(TYPE_CHAR_MS)
         }
         delay(TYPE_BEAT_PAUSE_MS)
+        // 第二拍「但牙齿不是……」：牙冠從大地升起
+        artScope.launch { crown.animateTo(0f, tween(((full.length - cut) * TYPE_CHAR_MS + RISE_TAIL_MS).toInt(), easing = ExpressiveSlowSpatial)) }
         for (k in cut + 1..full.length) {
             shown = k
             delay(TYPE_CHAR_MS)
@@ -582,9 +696,7 @@ private fun StepOpening(o: Opening, play: Boolean, ready: Boolean, onTyped: () -
         scaleY = artS
     }
     if (o.brand) {
-        IconArt(R.drawable.ic_launcher_background, 128.dp, MaterialTheme.shapes.extraLarge, Modifier.padding(top = 24.dp).then(art)) { layer ->
-            Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(layer))
-        }
+        BrandArt(BRAND_SIZE, Modifier.padding(top = 24.dp).then(art), ridge = { ridge.value }, crown = { crown.value })
     } else if (o.art != null) {
         // B 版：第一輪的線稿（600×360），靠左
         Image(painterResource(o.art), null, Modifier.padding(top = 24.dp).offset(x = (-16).dp).width(280.dp).heightIn(max = 168.dp).then(art))

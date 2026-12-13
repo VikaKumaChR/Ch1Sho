@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 品牌圖：預設圖示的天空（00-background 鋪滿 108dp）；座標和 ic_launcher_background 一樣
+     由 tools/gen_icon.py 從 ChiSho-Icon-Default.svg 產生，不要手改。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <path android:fillColor="#B5B598" android:pathData="M0,0H1536V1536H0Z" />
+    <group android:translateX="256" android:translateY="256">
+    </group>
+</vector>
