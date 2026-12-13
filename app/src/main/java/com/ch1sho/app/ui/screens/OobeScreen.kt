@@ -399,6 +399,8 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                 // 這一頁自己的題目（轉場時離開的那一頁照舊顯示它的題目）
                 val stepQ = if (n == "N3") Assessment.byId(Assessment.FLOW[qi.coerceIn(0, Assessment.FLOW.size - 1)]) else null
                 val stepTimes = stepQ?.id == Assessment.TIMES.id
+                // 這一頁自己的評估結果（用這一頁的步驟 n 算，不用目前的 node）：換頁時舊頁還在淡出，用目前的 node 會在退場時先變成空的
+                val pageResult = if (n == "N4R") Assessment.evaluate(answers) else null
                 val actions: @Composable ColumnScope.() -> Unit = when (n) {
                     "N0" -> ({
                         val a by animateFloatAsState(if (openingButton) 1f else 0f, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "startA")
@@ -448,7 +450,7 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                     })
                     "N4R" -> ({
                         MButton(stringResource(R.string.n4r_ok), false, { advance("ok") })
-                        if (result != null && result.tips.size > 1) {
+                        if (pageResult != null && pageResult.tips.size > 1) {
                             Gap(8.dp)
                             TextButton({ showAll = !showAll }, Modifier.fillMaxWidth()) {
                                 Text(stringResource(if (showAll) R.string.n4r_less else R.string.n4r_more))
@@ -487,7 +489,7 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                                     }
                                 }
                             }
-                            "N4R" -> StepResult(result, showAll, marksOn) { c ->
+                            "N4R" -> StepResult(pageResult, showAll, marksOn) { c ->
                                 stepCardBottom = c.positionInRoot().y + c.size.height - originY
                             }
                             "N5" -> StepValues(Assessment.evaluate(answers), reduced)
