@@ -893,7 +893,7 @@ private val VALUE_ROWS = listOf(
     R.drawable.ms_dentistry to R.string.n5_1,
     R.drawable.ms_water_drop to R.string.n5_2,
     R.drawable.ms_cake to R.string.n5_3,
-    R.drawable.ms_lightbulb to R.string.n5_4, // 你知道吗
+    R.drawable.ms_chat_bubble to R.string.n5_4, // 你知道吗：牙齿会悄悄告诉你一个小秘密
 )
 
 /** 四列錯開出現的起點（M4）：舊頁淡出 150ms、新頁再過 60ms */
@@ -981,8 +981,8 @@ private val JOURNEY_TILE = 64.dp
  * N5 下半頁：桌面圖示旅程（README「桌面圖示旅程」；連續記錄 7／14／30 天換桌面圖示，LauncherIcon.kt）。
  * 第一格＝現在的預設圖示：牙冠從格子上方的天空掉下來，落在大地上（動效 M3）。slow spatial 會微微過衝再回到地面，有份量但不彈跳、不震畫面；
  * 大地的圖層在牙冠上面，所以落地後就是「根植於大地」的預設圖示。
- * 後三格賣關子（Prob12）：同樣大小、同樣形狀的空格，中間一個問號，只寫天數；不出現之後的圖示（換的那天才揭曉）。晚一點、每格晚 60ms 淡入。
- * 只在開場看一次；關閉動畫時直接是落地後的樣子。圖是裝飾，讀屏只讀標題和天數。
+ * 後三格只賣關子（Prob12）：同樣大小、同樣形狀的空格，中間一個問號，不寫天數，也不出現之後的圖示（換的那天才揭曉）。晚一點、每格晚 60ms 淡入。
+ * 只在開場看一次；關閉動畫時直接是落地後的樣子。圖是裝飾，讀屏只讀標題和第一格的「现在」。
  */
 @Composable
 private fun Journey(reduced: Boolean) {
@@ -1029,12 +1029,10 @@ private fun Journey(reduced: Boolean) {
                     }
                     else -> MysteryTile(shape)
                 }
-                Gap(6.dp)
-                Text(
-                    if (st.fromDays == 0) stringResource(R.string.journey_now) else stringResource(R.string.journey_days, st.fromDays),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = cs.onSurfaceVariant,
-                )
+                if (st.fromDays == 0) {
+                    Gap(6.dp)
+                    Text(stringResource(R.string.journey_now), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                }
             }
         }
     }

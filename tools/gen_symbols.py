@@ -37,10 +37,10 @@ ICONS = [
     ("cookie", "default"), ("nutrition", "default"), ("science", "default"), ("event_repeat", "default"),
     ("gesture", "default"), ("local_drink", "default"), ("stethoscope", "default"), ("face", "default"),
     ("medical_services", "default"), ("bedtime", "default"),
-    # 開場 N5「我会这样陪你」第四列（你知道吗）的徽章
-    ("lightbulb", "default"),
     # 開場 N1 牙齒山冒出的問號、N5 旅程賣關子的問號格（README「品牌圖跟著文字動」「桌面圖示旅程」）
     ("question_mark", "default"),
+    # N5 第四列（牙齿会悄悄告诉你一个小秘密）的徽章
+    ("chat_bubble", "default"),
 ]
 
 
