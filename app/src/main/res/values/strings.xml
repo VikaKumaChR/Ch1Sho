@@ -229,6 +229,10 @@
     <string name="n5_2">睡前帮你守住“刷完只喝白开水”</string>
     <string name="n5_3">随手记下今天的甜饮和甜食</string>
     <string name="n5_4">刷牙时，揭晓一段有出处的“你知道吗”</string>
+    <!-- N5 下半頁的桌面圖示旅程（動效 M3；文案待確認，README 待確認） -->
+    <string name="journey_title">连续记录，桌面图标会变</string>
+    <string name="journey_now">现在</string>
+    <string name="journey_days">%1$d 天</string>
     <string name="n6_late_title">这么晚还没睡呀，辛苦了</string>
     <string name="n6_late_body">睡前一起刷个牙？刷完只喝白开水，就可以安心睡了。</string>
     <string name="n6_title">现在正好是刷牙时间</string>

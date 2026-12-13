@@ -2,6 +2,8 @@
 
 package com.ch1sho.app.ui.screens
 
+import androidx.compose.ui.graphics.Shape
+import com.ch1sho.app.LauncherIcon
 import com.ch1sho.app.ui.quizShape
 import com.ch1sho.app.ui.MARK_ICON_ALPHA
 import com.ch1sho.app.ui.MARK_SHAPE_ALPHA
@@ -158,6 +160,10 @@ private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
 // M3 Expressive 的 default effects 給其他平台的 cubic-bezier 近似（m3.material.io/styles/motion/overview/specs）：要加延遲時用
 private val ExpressiveDefaultEffects = CubicBezierEasing(0.34f, 0.80f, 0.34f, 1.00f)
+
+// spatial 的 cubic-bezier 近似（同上）：要加延遲時用
+private val ExpressiveDefaultSpatial = CubicBezierEasing(0.38f, 1.21f, 0.22f, 1.00f)
+private val ExpressiveSlowSpatial = CubicBezierEasing(0.39f, 1.29f, 0.35f, 0.98f)
 
 /** 換頁時舊頁淡出的時間（和 AnimatedContent 的退場一樣） */
 private const val PAGE_EXIT_MS = 150L
@@ -777,6 +783,83 @@ private fun StepValues() {
             Text(stringResource(s), style = MaterialTheme.typography.bodyLarge)
         }
     }
+    Journey(LocalReducedMotion.current)
+}
+
+/** 動效 M3（Figma motion 頁 M3、M4）：從進 N5 那一刻算 */
+private const val DROP_AT_MS = 450
+private const val DROP_MS = 650 // expressive slow spatial
+private const val JOURNEY_NEXT_AT_MS = 1100
+private const val STAGGER_MS = 60
+private val JOURNEY_TILE = 64.dp
+
+/**
+ * N5 下半頁：桌面圖示旅程（連續記錄 7／14／30 天換桌面圖示，LauncherIcon.kt）。四格都是現有的桌面圖示資源，沒有另外畫。
+ * 第一格＝預設圖示：牙冠從格子上方的天空掉下來，落在大地上（動效 M3）。slow spatial 會微微過衝再回到地面，有份量但不彈跳、不震畫面；
+ * 大地的圖層在牙冠上面，所以落地後就是「根植於大地」的預設圖示。另外三格晚一點、每格晚 60ms 淡入。
+ * 只在開場看一次；關閉動畫時直接是落地後的樣子。圖是裝飾，讀屏只讀標題和天數。
+ */
+@Composable
+private fun Journey(reduced: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    var go by remember { mutableStateOf(reduced) }
+    LaunchedEffect(Unit) { go = true }
+    val shape = MaterialTheme.shapes.large
+    val firstA by animateFloatAsState(if (go) 1f else 0f, if (reduced) snap() else tween(200, DROP_AT_MS, ExpressiveDefaultEffects), label = "journeyA")
+    val crownY by animateFloatAsState(if (go) 0f else -JOURNEY_TILE.value, if (reduced) snap() else tween(DROP_MS, DROP_AT_MS, ExpressiveSlowSpatial), label = "crownY")
+    val crownA by animateFloatAsState(if (go) 1f else 0f, if (reduced) snap() else tween(150, DROP_AT_MS, LinearEasing), label = "crownA")
+    Text(
+        stringResource(R.string.journey_title),
+        Modifier.padding(top = 24.dp, bottom = 12.dp).alpha(firstA),
+        style = MaterialTheme.typography.titleSmall,
+        color = cs.primary,
+    )
+    val stages = LauncherIcon.Stage.entries
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        stages.forEachIndexed { k, st ->
+            val at = JOURNEY_NEXT_AT_MS + STAGGER_MS * k
+            val a by animateFloatAsState(if (go) 1f else 0f, if (reduced) snap() else tween(200, at, ExpressiveDefaultEffects), label = "tileA$k")
+            val sc by animateFloatAsState(if (go) 1f else 0.9f, if (reduced) snap() else tween(500, at, ExpressiveDefaultSpatial), label = "tileS$k")
+            val tileA = if (k == 0) firstA else a
+            Column(
+                Modifier.graphicsLayer {
+                    alpha = tileA
+                    if (k > 0) {
+                        scaleX = sc
+                        scaleY = sc
+                    }
+                },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                when (st) {
+                    LauncherIcon.Stage.DEFAULT -> IconArt(R.drawable.ic_launcher_background, JOURNEY_TILE, shape) { layer ->
+                        Image(
+                            painterResource(R.drawable.brand_crown), null,
+                            Modifier.requiredSize(layer).graphicsLayer {
+                                translationY = crownY * density
+                                alpha = crownA
+                            },
+                        )
+                        Image(painterResource(R.drawable.brand_earth), null, Modifier.requiredSize(layer))
+                    }
+                    LauncherIcon.Stage.SKY -> JourneyTile(R.drawable.ic_launcher_sky_background, R.drawable.ic_launcher_sky_foreground, shape)
+                    LauncherIcon.Stage.SPACE -> JourneyTile(R.drawable.ic_launcher_space_background, R.drawable.ic_launcher_space_foreground, shape)
+                    LauncherIcon.Stage.PLANET -> JourneyTile(R.drawable.ic_launcher_planet_background, R.drawable.ic_launcher_planet_foreground, shape)
+                }
+                Gap(6.dp)
+                Text(
+                    if (st.fromDays == 0) stringResource(R.string.journey_now) else stringResource(R.string.journey_days, st.fromDays),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = cs.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun JourneyTile(@DrawableRes background: Int, @DrawableRes foreground: Int, shape: Shape) {
+    IconArt(background, JOURNEY_TILE, shape) { layer -> Image(painterResource(foreground), null, Modifier.requiredSize(layer)) }
 }
 
 /** M2：結果頁「最值得先做的一件事」卡片的底邊（相對於開場的 Box），以及那張卡的類別圖示 */
