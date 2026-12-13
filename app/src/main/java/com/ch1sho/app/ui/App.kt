@@ -1,5 +1,10 @@
 package com.ch1sho.app.ui
 
+import com.ch1sho.app.ui.theme.StageSchemesDark
+import androidx.compose.ui.graphics.luminance
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -92,12 +97,14 @@ fun Ch1ShoRoot(vm: AppViewModel) {
     val now by rememberNow()
     val start = remember { if (d.oobe.done || d.oobe.waitFirstBrush) HomeRoute else OobeRoute() }
     var oobeScheme by remember { mutableStateOf<ColorScheme?>(null) }
+    var brushDark by remember { mutableStateOf(false) } // 計時頁是睡前或熬夜後護理（深色版）
     val entry by nav.currentBackStackEntryAsState()
     val dest = entry?.destination
     val today = Records.today(d, now)
     val st = Records.statusOf(d, today)
     val stageScheme = StageSchemes.all[Records.themeState(st)]
     val onOobe = dest?.hasRoute<OobeRoute>() == true
+    val onBrush = dest?.hasRoute<BrushRoute>() == true
     val tab = when {
         dest?.hasRoute<HomeRoute>() == true -> 0
         dest?.hasRoute<CalendarRoute>() == true -> 1
@@ -109,7 +116,14 @@ fun Ch1ShoRoot(vm: AppViewModel) {
     var navHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
 
-    Ch1ShoTheme(if (onOobe) oobeScheme ?: stageScheme else stageScheme) {
+    // 主題色：開場跟著評估；睡前和熬夜後護理的計時頁用同一個種子色的深色版（README「刷牙計時 → 睡前的深色版」）；其他是今天完成幾輪
+    val scheme = when {
+        onOobe -> oobeScheme ?: stageScheme
+        onBrush && brushDark -> StageSchemesDark.all[Records.themeState(st)]
+        else -> stageScheme
+    }
+    Ch1ShoTheme(scheme) {
+        SystemBarIcons(MaterialTheme.colorScheme.surface.luminance() < 0.5f)
         CompositionLocalProvider(LocalSnackbar provides snackbar) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
                 // 一週的進度只在背景的水波，而且只在第一層、看紀錄的兩頁：今天（水面會動）、日曆（靜止）。
@@ -150,13 +164,30 @@ fun Ch1ShoRoot(vm: AppViewModel) {
                         composable<HomeRoute> { HomeScreen(d, now, actions) }
                         composable<CalendarRoute> { CalendarScreen(d, now, actions) }
                         composable<MeRoute> { MeScreen(d, now, actions) }
-                        composable<BrushRoute> { e -> BrushScreen(d, e.toRoute(), actions) }
+                        composable<BrushRoute> { e -> BrushScreen(d, e.toRoute(), actions) { brushDark = it } }
                         composable<CardsRoute> { CardsScreen(d, now, actions) }
                         composable<ReviewRoute> { ReviewScreen(d, now, actions) }
                         composable<OobeRoute> { e -> OobeScreen(d, e.toRoute<OobeRoute>().adjust, actions) { oobeScheme = it } }
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * 系統列的圖示顏色跟著目前的頁面走（深色頁面＝淺色圖示）。enableEdgeToEdge 預設看的是系統的深淺模式，
+ * 齿守的頁面深淺由主題色決定（目前只有睡前的計時頁是深色），所以在這裡跟著頁面設定。
+ */
+@Composable
+private fun SystemBarIcons(darkPage: Boolean) {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    SideEffect {
+        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !darkPage
+            isAppearanceLightNavigationBars = !darkPage
         }
     }
 }

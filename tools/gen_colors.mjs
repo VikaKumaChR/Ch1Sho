@@ -2,7 +2,8 @@
 // 所以 Android 和小程式的顏色完全一樣。
 // - 首頁（今天完成幾輪）：SchemeTonalSpot、contrast 0。s0 土壤棕／s1 麥稈金（小程式第三輪的提案色）／s2 新芽黃綠／s3 溫暖綠／s4 薄荷綠（3 輪且熬夜）
 // - 開場（OOBE）：SchemeFidelity、contrast 0。gray 中性灰／good 黃綠／watch 黃／risk 茶棕
-// 只產生淺色（小程式 Phase 01 也只有淺色；深色列在 README 待確認）。
+// 首頁另外產生同一組種子色的深色版（StageSchemesDark）：只給睡前和熬夜後護理的計時頁用（README「刷牙計時 → 睡前的深色版」）。
+// 其他頁面仍只有淺色（深色主題列在 README 待確認）。
 // 用法：cd tools && npm install && npm run gen:colors
 import { writeFileSync } from 'node:fs';
 import {
@@ -42,22 +43,30 @@ const ROLES = [
 const mdc = new MaterialDynamicColors();
 const kt = (hex) => '0xFF' + hex.slice(1).toUpperCase();
 
-function scheme(Scheme, seed) {
-  const s = new Scheme(Hct.fromInt(argbFromHex(seed.hex)), false, 0.0);
+function scheme(Scheme, seed, dark = false) {
+  const s = new Scheme(Hct.fromInt(argbFromHex(seed.hex)), dark, 0.0);
   const lines = ROLES.map((r) => `        ${r} = Color(${kt(hexFromArgb(mdc[r]().getArgb(s)))}),`);
-  return `    /** ${seed.name}：種子色 ${seed.hex} */\n    val ${seed.id} = lightColorScheme(\n${lines.join('\n')}\n    )\n`;
+  const fn = dark ? 'darkColorScheme' : 'lightColorScheme';
+  return `    /** ${seed.name}${dark ? '（深色）' : ''}：種子色 ${seed.hex} */\n    val ${seed.id} = ${fn}(\n${lines.join('\n')}\n    )\n`;
 }
 
 let out = `// 由 tools/gen_colors.mjs 生成，勿手改。
-// @material/material-color-utilities 0.4.0；首頁 SchemeTonalSpot、開場 SchemeFidelity，contrast 0，淺色。
+// @material/material-color-utilities 0.4.0；首頁 SchemeTonalSpot、開場 SchemeFidelity，contrast 0。首頁另有深色版（只給睡前的計時頁）。
 package com.ch1sho.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 
 /** 首頁的主題色（今天完成幾輪，見 data/Rules.kt themeState）。顏色只當暗示，畫面上不解釋。 */
 object StageSchemes {
 ${STAGE_SEEDS.map((s) => scheme(SchemeTonalSpot, s)).join('\n')}
+    val all = listOf(S0, S1, S2, S3, S4)
+}
+
+/** 同一組種子色的深色版：睡前和熬夜後護理的計時頁（浴室暗的時候不刺眼）。主題色的意義不變，只是明暗不同。 */
+object StageSchemesDark {
+${STAGE_SEEDS.map((s) => scheme(SchemeTonalSpot, s, true)).join('\n')}
     val all = listOf(S0, S1, S2, S3, S4)
 }
 

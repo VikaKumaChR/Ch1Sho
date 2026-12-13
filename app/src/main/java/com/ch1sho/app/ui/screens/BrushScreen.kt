@@ -2,6 +2,9 @@
 
 package com.ch1sho.app.ui.screens
 
+import com.ch1sho.app.ui.BrushHaptics
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -110,9 +113,13 @@ private val calmAmplitude: (Float) -> Float = { p -> if (p <= 0.1f || p >= 0.95f
 /** MD3 standard easing（md.sys.motion.easing.standard；material3 1.5.0 MotionTokens.EasingStandardCubicBezier） */
 private val StandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
+/** 輪到的象限呼吸時最暗的透明度：低於這個值，淺色主題的對比會掉到 3:1 以下（README「刷牙計時」對比表） */
+private const val ACTIVE_MIN_ALPHA = 0.7f
+
 /** MD3 extra-long4 = 1000ms：給不需要使用者操作的環境動效（ambient transitions） */
 private const val PULSE_HALF_MS = 1000
-private const val CHAR_FADE_MS = 200f // 每個字浮現的淡入時間（小程式 .ch 的 200ms）
+private const val ZONE_MS = 30_000L // 每 30 秒換一區
+private const val SENTENCE_FADE_MS = 300f // 每句淡入的時間（MD3 expressive slow effects 約 300ms，m3.material.io/styles/motion/overview/specs）
 private const val SHEET_AFTER_MS = 1000L // 刷滿後先看到勾落定、星星在閃，再問只喝白開水（小程式第九輪）
 
 /** 這一輪刷滿會解鎖的那一段：前幾輪已經解鎖的放在 prev，直接顯示；這一輪的那一段在 chars，第三輪還有 tip（今天可以試試） */
@@ -128,7 +135,7 @@ private data class Dyk(val question: String, val prev: String, val chars: String
  * - 和小程式的差別：不放「明天這個時間提醒我」（Android 的提醒待確認）。
  */
 @Composable
-fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
+fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val reduced = LocalReducedMotion.current
     val snackbar = LocalSnackbar.current
@@ -150,6 +157,9 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
     val start = remember { Records.checkLate(Records.ensureStart(d, loadNow), loadNow) }
     val stage = remember { stageFor(start, loadNow) }
     val title = stringResource(stageLabel(stage))
+    // 睡前和熬夜後護理的計時頁用深色版（App.kt 換色票；README「刷牙計時 → 睡前的深色版」）
+    SideEffect { onDark(stage == "bedtime" || stage == "late") }
+    val haptics = remember { BrushHaptics(context) }
     val canBackfill = remember { stage in Records.backfillable(start, loadNow) }
     var showRecall by remember { mutableStateOf(Records.needsRecall(start, Records.today(start, loadNow))) }
 
@@ -181,6 +191,7 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
     var since by rememberSaveable { mutableLongStateOf(0L) }
     var resultOk by rememberSaveable { mutableStateOf(false) }
     var keptChars by rememberSaveable { mutableStateOf(-1) } // 提前結束時留下幾個字（-1＝全部）
+    var buzzedZone by rememberSaveable { mutableIntStateOf(0) } // 已經震過的換區（0＝還沒有；第一區不震）
     var elapsed by remember { mutableLongStateOf(accum) }
     var bedStep by remember { mutableStateOf<String?>(null) }
     var showBackfill by remember { mutableStateOf(false) }
@@ -206,8 +217,10 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
 
     fun finish(ms: Long) {
         if (phase == "done") return
-        val total = dykFull?.let { it.chars.length + it.tip.length } ?: 0
-        keptChars = if (ms >= TOTAL_MS) -1 else (total * ms / TOTAL_MS).toInt()
+        // 提前結束：留下已經出現的句子（最後一句要刷滿才出現）
+        keptChars = if (ms >= TOTAL_MS) -1 else dykFull?.let { dyk ->
+            dykUnits(dyk).filter { it.second < TOTAL_MS && it.second <= ms }.maxOfOrNull { it.first.last + 1 } ?: 0
+        } ?: 0
         accum = ms
         elapsed = ms
         val at = System.currentTimeMillis()
@@ -215,6 +228,7 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
         val sec = (ms / 1000).toInt()
         val (next, r) = Records.addBrush(d, at, sec, stage = forced)
         app.update { Records.addBrush(it, at, sec, stage = forced).first }
+        if (ms >= TOTAL_MS) haptics.done()
         showResult(r, next)
     }
 
@@ -223,6 +237,12 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
             withFrameMillis { }
             val e = elapsedNow()
             elapsed = e.coerceAtMost(TOTAL_MS)
+            // 換區時震一次（從背景回來跳過好幾區也只震一次）；刷滿的震動在 finish
+            val z = minOf(3, (e / ZONE_MS).toInt())
+            if (e < TOTAL_MS && z > buzzedZone) {
+                buzzedZone = z
+                haptics.zoneChanged()
+            }
             if (e >= TOTAL_MS) finish(TOTAL_MS)
         }
     }
@@ -262,7 +282,7 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Gap(16.dp)
-                val zone = minOf(3, (elapsed / 30_000).toInt())
+                val zone = minOf(3, (elapsed / ZONE_MS).toInt())
                 Box(Modifier.size(RING.dp), contentAlignment = Alignment.Center) {
                     if (phase == "done" && resultOk) {
                         CheckMorphCanvas(doneT.value, RING / 2 - 2f - 1.6f, cs.primary, Modifier.size(RING.dp))
@@ -293,7 +313,12 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
                 Gap(16.dp)
                 // 換區的文字移到計時環下面（不壓在象限上）；和象限高亮講同一件事，要不要只留給讀屏見 README 待確認
                 if (phase == "running" || phase == "paused") {
-                    Text(stringResource(R.string.zone_to, zones[zone]), style = MaterialTheme.typography.titleMedium, color = cs.primary)
+                    // 第一區「先刷右上」（一開始沒有東西可以換），之後「换到…」
+                    Text(
+                        if (zone == 0) stringResource(R.string.zone_first, zones[0]) else stringResource(R.string.zone_to, zones[zone]),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = cs.primary,
+                    )
                     Gap(16.dp)
                 } else if (phase == "done" && !resultOk) {
                     Text(stringResource(R.string.brush_done_early), style = MaterialTheme.typography.titleMedium)
@@ -303,7 +328,7 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
                     Text(stringResource(R.string.brush_early_note), style = MaterialTheme.typography.bodyLarge)
                     Gap(16.dp)
                 }
-                if (dykFull != null && !backfilled && phase != "ready") DykBlock(dykFull, elapsed, phase == "done" && !resultOk, keptChars, reduced)
+                if (dykFull != null && !backfilled && phase != "ready") DykBlock(dykFull, elapsed, phase == "done" && !resultOk, phase == "done" && resultOk, keptChars, reduced)
 
                 Spacer(Modifier.weight(1f))
                 Column(Modifier.fillMaxWidth().padding(top = 32.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -388,18 +413,55 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
 }
 
 /**
- * 你知道吗：前幾輪已經解鎖的段落直接顯示，這一輪的那一段接在後面隨計時逐字浮現（字先佔位、只改透明度，版面不跳）。
- * 提前結束：已經浮現的字留著，還沒浮現的去掉，後面接「……」。
+ * 這一輪要揭示的那段拆成句子（以。！？；結尾，後面的引號、括號跟著前一句），每句的字元範圍（在 chars＋tip 裡）和出現時間。
+ * 一句一句對齊換區：0:00、0:30、1:00、1:30；最後一句（第三輪是「今天可以试试」那句）和勾一起（＝TOTAL_MS）。
+ * 句子比 5 句多：最後一句照樣和勾一起，其他平均分到四個換區。只有一句：只在刷滿時出現（README「刷牙計時 → 你知道吗的節奏」）。
+ */
+private fun dykUnits(dyk: Dyk): List<Pair<IntRange, Long>> {
+    val ranges = mutableListOf<IntRange>()
+    val c = dyk.chars
+    var start = 0
+    var i = 0
+    while (i < c.length) {
+        if (c[i] in SENTENCE_ENDS) {
+            var e = i
+            while (e + 1 < c.length && c[e + 1] in SENTENCE_CLOSERS) e++
+            ranges += start..e
+            start = e + 1
+            i = e
+        }
+        i++
+    }
+    if (start < c.length) ranges += start until c.length
+    if (dyk.tip.isNotEmpty()) ranges += c.length until c.length + dyk.tip.length
+    val n = ranges.size
+    val k = n - 1
+    return ranges.mapIndexed { j, r -> r to if (j == n - 1) TOTAL_MS else (if (k <= 4) j else j * 4 / k) * ZONE_MS }
+}
+
+private const val SENTENCE_ENDS = "。！？；!?"
+private const val SENTENCE_CLOSERS = "”’」』）)"
+
+/**
+ * 你知道吗：前幾輪已經解鎖的段落直接顯示，這一輪的那一段一句一句出現（[dykUnits]；句子先佔位、只改透明度，版面不跳）。
+ * 刷滿：最後一句和勾一起淡入。提前結束：已經出現的句子留著，還沒出現的去掉，後面接「……」。
  */
 @Composable
-private fun DykBlock(dyk: Dyk, elapsed: Long, early: Boolean, kept: Int, reduced: Boolean) {
+private fun DykBlock(dyk: Dyk, elapsed: Long, early: Boolean, doneOk: Boolean, kept: Int, reduced: Boolean) {
     val cs = MaterialTheme.colorScheme
-    val total = dyk.chars.length + dyk.tip.length
+    val units = remember(dyk) { dykUnits(dyk) }
+    val last = remember { Animatable(if (doneOk) 1f else 0f) }
+    val lastSpec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    LaunchedEffect(doneOk) {
+        if (!doneOk) return@LaunchedEffect
+        if (reduced) last.snapTo(1f) else last.animateTo(1f, lastSpec)
+    }
     fun alpha(i: Int): Float {
         if (kept >= 0 && early) return if (i < kept) 1f else 0f
-        val at = (i + 1).toFloat() / total * TOTAL_MS
+        val at = units.firstOrNull { i in it.first }?.second ?: return 1f
+        if (at >= TOTAL_MS) return last.value
         if (reduced) return if (elapsed >= at) 1f else 0f
-        return ((elapsed - at) / CHAR_FADE_MS).coerceIn(0f, 1f)
+        return ((elapsed - at) / SENTENCE_FADE_MS).coerceIn(0f, 1f)
     }
     val chars = if (early && kept >= 0) dyk.chars.take(kept) else dyk.chars
     val tip = if (early && kept >= 0) dyk.tip.take((kept - dyk.chars.length).coerceAtLeast(0)) else dyk.tip
@@ -437,8 +499,10 @@ private fun DykBlock(dyk: Dyk, elapsed: Long, early: Boolean, kept: Int, reduced
  * - 順序和文字一樣：右上 → 右下 → 左下 → 左上，每 30 秒換一次；剛好和進度環走過的那四分之一對齊。
  * - 「右上」是使用者自己的右上（看著螢幕的方向），畫面不做鏡像。
  * - 形狀是 MaterialShapes 的 Fan（四分之一圓、圓角），旋轉 90° 放到四個象限；位置全部從這個元件實際的尺寸算，不寫死座標。
- * - 沒輪到的象限：surfaceContainerLow（很淡，只讓人看到「分成四塊」）；輪到的：primaryContainer，慢慢呼吸——
- *   亮暗各 1000ms（MD3 extra-long4、standard easing），一個循環 2 秒＝每秒 0.5 次，遠低於 WCAG 2.3.1 的每秒 3 次；亮暗差也小。
+ * - 沒輪到的象限：surfaceContainerLow（很淡，只讓人看到「分成四塊」）；輪到的：primary，透明度只在 70%～100% 之間慢慢呼吸（動效 M5）——
+ *   亮暗各 1000ms（MD3 extra-long4、standard easing，沒有過衝），一個循環 2 秒＝每秒 0.5 次，遠低於 WCAG 2.3.1 的每秒 3 次。
+ * - 對比：每一組主題色（淺色、深色各 5 組）下，輪到的和其他象限至少 3:1，呼吸最暗時也是（WCAG 1.4.11；tools/check_contrast.mjs 實算，
+ *   淺色最暗 3.04:1）。第 2 輪用 primaryContainer 55%～100% 只有 1.17:1／1.06:1（Prob07）。
  * - 暫停時、系統移除動畫時：不呼吸，改成靜態的高亮。
  */
 @Composable
@@ -474,7 +538,7 @@ private fun ZoneQuadrants(zone: Int, pulsing: Boolean, reduced: Boolean, modifie
         val side = (inner - gap / 2) / 1.09f
         for (q in 0..3) {
             val w = weights[q].value
-            val active = lerp(cs.primaryContainer.copy(alpha = 0.55f), cs.primaryContainer, pulse.value)
+            val active = cs.primary.copy(alpha = ACTIVE_MIN_ALPHA + (1f - ACTIVE_MIN_ALPHA) * pulse.value)
             val color = lerp(cs.surfaceContainerLow, active, w)
             rotate(90f * q, pivot = c) {
                 // 右上象限：Fan 的直角在左下（靠近圓心）、圓弧在右上

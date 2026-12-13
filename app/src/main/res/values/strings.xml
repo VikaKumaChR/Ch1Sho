@@ -86,6 +86,8 @@
     <!-- 刷牙计时 -->
     <string name="brush_title">刷牙</string>
     <string name="brush_ready">准备好牙刷</string>
+    <!-- 第一區：一开始没有东西可以「换」（第 3 轮） -->
+    <string name="zone_first">先刷%1$s</string>
     <string name="zone_to">换到%1$s</string>
     <string-array name="zones">
         <item>右上</item>
