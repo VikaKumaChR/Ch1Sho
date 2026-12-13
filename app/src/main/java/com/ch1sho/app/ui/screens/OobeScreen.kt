@@ -147,7 +147,7 @@ import kotlinx.coroutines.launch
  * 開場（小程式 pages/oobe）：一個畫面一步，中途離開，下次從同一步繼續。adjust＝從「我的 → 调整牙齿卫生状况」進來，只改小測。
  * - 顏色：N0～N2 中性灰；小測和結果跟著評估（每答完一題才變一次，選「不想回答」不變）；之後換回首頁的起點顏色。
  * - 小測一題一頁，答案是 MD3 Expressive 的分段清單＋單選按鈕，「不想回答」是最後一個選項；題目不預先選好。
- * - 右下角半透明的類別圖示（4-sided cookie）在選了答案時變形成「下一步」按鈕，取消選擇再變回來（M3 Expressive shape morph：
+ * - 右下角半透明的類別圖示（每一類一個形狀，README「類別圖示」）在選了答案時變形成「下一步」按鈕，取消選擇再變回來（M3 Expressive shape morph：
  *   androidx.graphics.shapes.Morph）。
  * - 步驟之間用 MD3 forward／backward 轉場（舊的一步往左淡出，新的一步從右邊滑進來）。
  * Android 沒有 N7／N9（微信訂閱提醒），見 data/Oobe.kt。
@@ -932,7 +932,11 @@ private fun JourneyTile(@DrawableRes background: Int, @DrawableRes foreground: I
 /** M2：結果頁「最值得先做的一件事」卡片的底邊（相對於開場的 Box），以及那張卡的類別圖示 */
 private class Dock(val bottom: Float, val shape: RoundedPolygon, @DrawableRes val icon: Int)
 
-/** 單位大小的 MaterialShapes 放到 [size]、向左傾斜、移到 (left, top) */
+/**
+ * 單位大小的 MaterialShapes 放到 [size]、向左傾斜、移到 (left, top)。
+ * 只拿來變換「畫出來的 Path」或把東西換算回單位座標：直接把 MaterialShapes 放大到螢幕像素再旋轉，
+ * 浮點誤差會讓 RoundedPolygon 的「曲線要首尾相接」檢查失敗（Cookie6Sided、Sunny 等會當掉）。
+ */
 private fun placed(size: Float, left: Float, top: Float) = android.graphics.Matrix().apply {
     postScale(size, size)
     postRotate(ICON_ROTATE, size / 2, size / 2)
@@ -971,9 +975,11 @@ private fun CatMorph(
     val size = ICON_SIZE * d
     val left = w - size - ICON_RIGHT * d
     val top = h - size - ICON_BOTTOM * d
-    val cookie = remember(w, h, shape) { shape.transformed(placed(size, left, top)) }
+    // 形狀和變形都在「背景圖示的單位座標」裡做（數值小、不會有上面說的誤差），畫的時候才套上 base
+    val base = remember(w, h) { placed(size, left, top) }
+    val inv = remember(base) { android.graphics.Matrix().also { base.invert(it) } }
     val canMorph = btnTop >= 0f && btnH > 0f
-    val pill = remember(w, btnTop, btnH) {
+    val pill = remember(inv, btnTop, btnH) {
         if (!canMorph) null
         else {
             val pad = 16 * d + 0.5f // 左右照頁面的內距；往裡縮一點，按鈕蓋上去時不露邊
@@ -983,10 +989,10 @@ private fun CatMorph(
                 rounding = CornerRounding((btnH - 1f) / 2),
                 centerX = w / 2,
                 centerY = btnTop + btnH / 2,
-            )
+            ).transformed(inv)
         }
     }
-    val morph = remember(cookie, pill) { pill?.let { Morph(cookie, it) } }
+    val morph = remember(shape, pill) { pill?.let { Morph(shape, it) } }
     val progress = remember { Animatable(if (toButton) 1f else 0f) }
     val spatial = motion.defaultSpatialSpec<Float>()
     LaunchedEffect(toButton, canMorph, docking) {
@@ -1022,10 +1028,14 @@ private fun CatMorph(
     val moverA = remember { Animatable(1f) }
     val markSize = MARK_SIZE.value * d
     val startIsPill = remember(docking) { pill != null && progress.value > 0.5f }
-    val dockPoly = remember(dock?.bottom, dock?.shape, w) {
-        dock?.let { it.shape.transformed(placed(markSize, w - markSize, it.bottom - markSize + MARK_BLEED.value * d)) }
+    val dockPoly = remember(dock?.bottom, dock?.shape, inv) {
+        dock?.let {
+            val m = placed(markSize, w - markSize, it.bottom - markSize + MARK_BLEED.value * d)
+            m.postConcat(inv) // 卡片角落的位置換算成背景圖示的單位座標（兩邊一樣傾斜，旋轉互相抵消）
+            it.shape.transformed(m)
+        }
     }
-    val dockMorph = remember(startIsPill, dockPoly) { dockPoly?.let { Morph(if (startIsPill && pill != null) pill else cookie, it) } }
+    val dockMorph = remember(startIsPill, dockPoly) { dockPoly?.let { Morph(if (startIsPill && pill != null) pill else shape, it) } }
     LaunchedEffect(docking, dockPoly != null) {
         if (!docking) {
             dockP.snapTo(0f)
@@ -1033,6 +1043,7 @@ private fun CatMorph(
             return@LaunchedEffect
         }
         if (dockPoly == null) return@LaunchedEffect // 還沒量到卡片：先停在原地
+        delay(PAGE_EXIT_MS) // 舊頁先淡出（M2：150ms 起才開始飛）
         dockP.animateTo(1f, motion.slowSpatialSpec())
         onDocked()
         moverA.animateTo(0f, motion.fastEffectsSpec())
@@ -1042,7 +1053,8 @@ private fun CatMorph(
             Canvas(Modifier.fillMaxSize()) {
                 val t = dockP.value
                 val outline = dockMorph?.toPath(t.coerceIn(-0.1f, 1.1f), path)
-                    ?: (if (startIsPill && pill != null) pill else cookie).toPath(path)
+                    ?: (if (startIsPill && pill != null) pill else shape).toPath(path)
+                outline.transform(base)
                 val c = lerp(if (startIsPill) btnColor else bgColor, cs.onPrimaryContainer.copy(alpha = MARK_SHAPE_ALPHA), t.coerceIn(0f, 1f))
                 drawPath(outline.asComposePath(), c, alpha = moverA.value)
             }
@@ -1065,7 +1077,8 @@ private fun CatMorph(
     val hideShape = toButton && p >= 0.999f && buttonVisible
     if (!hideShape && presence > 0f) {
         Canvas(Modifier.fillMaxSize()) {
-            val outline = morph?.toPath(p.coerceIn(-0.1f, 1.1f), path) ?: cookie.toPath(path)
+            val outline = morph?.toPath(p.coerceIn(-0.1f, 1.1f), path) ?: shape.toPath(path)
+            outline.transform(base)
             val c = lerp(bgColor, btnColor, (if (morph == null) 0f else p).coerceIn(0f, 1f))
             drawPath(outline.asComposePath(), c, alpha = presence)
         }
