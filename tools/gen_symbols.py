@@ -37,6 +37,8 @@ ICONS = [
     ("cookie", "default"), ("nutrition", "default"), ("science", "default"), ("event_repeat", "default"),
     ("gesture", "default"), ("local_drink", "default"), ("stethoscope", "default"), ("face", "default"),
     ("medical_services", "default"), ("bedtime", "default"),
+    # 開場 N5「我会这样陪你」第四列（你知道吗）的徽章
+    ("lightbulb", "default"),
 ]
 
 

@@ -2,6 +2,7 @@
 
 package com.ch1sho.app.ui.screens
 
+import androidx.compose.material3.ListItem
 import androidx.compose.ui.graphics.Shape
 import com.ch1sho.app.LauncherIcon
 import com.ch1sho.app.ui.quizShape
@@ -486,7 +487,7 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                             "N4R" -> StepResult(result, showAll, marksOn) { c ->
                                 stepCardBottom = c.positionInRoot().y + c.size.height - originY
                             }
-                            "N5" -> StepValues()
+                            "N5" -> StepValues(Assessment.evaluate(answers), reduced)
                             "N6" -> {
                                 val late = T.period(System.currentTimeMillis(), d.profile) == "late"
                                 Headline(stringResource(if (late) R.string.n6_late_title else R.string.n6_title), top = 32)
@@ -770,20 +771,86 @@ private fun StepResult(result: Assessment.Result?, showAll: Boolean, marksOn: Bo
     Text(stringResource(R.string.n4r_note), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
 }
 
-@Composable
-private fun StepValues() {
-    val cs = MaterialTheme.colorScheme
-    Headline(stringResource(R.string.n5_title), top = 24)
-    Gap(24.dp)
-    listOf(R.string.n5_1, R.string.n5_2, R.string.n5_3, R.string.n5_4).forEachIndexed { i, s ->
-        Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.Top) {
-            Box(Modifier.padding(end = 12.dp).size(28.dp).clip(CircleShape).background(cs.primaryContainer), contentAlignment = Alignment.Center) {
-                Text((i + 1).toString(), color = cs.onPrimaryContainer, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            }
-            Text(stringResource(s), style = MaterialTheme.typography.bodyLarge)
-        }
+/** N5 的四列：圖示徽章（前三個和 2 周回顾同一組）＋文字 */
+private val VALUE_ROWS = listOf(
+    R.drawable.ms_dentistry to R.string.n5_1,
+    R.drawable.ms_water_drop to R.string.n5_2,
+    R.drawable.ms_cake to R.string.n5_3,
+    R.drawable.ms_lightbulb to R.string.n5_4, // 你知道吗
+)
+
+/** 四列錯開出現的起點（M4）：舊頁淡出 150ms、新頁再過 60ms */
+private const val ROWS_AT_MS = 210
+
+/**
+ * 「你的第一件事」對應哪一列（標亮）：甜的三題 → 第三列；睡前、熬夜、继续保持（今晚刷完只喝白开水）→ 第二列；怎麼刷牙 → 第一列。
+ * 牙线（C2）、含氟牙膏（C3）四列都沒講到，不標（README 待確認）。
+ */
+private fun firstRow(r: Assessment.Result?): Int? = when {
+    r == null -> null
+    r.stepId == null -> 1
+    else -> when (r.stepId) {
+        "S1", "S2", "S3" -> 2
+        "N1", "R1" -> 1
+        "C1" -> 0
+        else -> null
     }
-    Journey(LocalReducedMotion.current)
+}
+
+/**
+ * N5「我会这样陪你」（M4）。標題下接一句「你的第一件事：…」，接上剛按的「好，就从这件事开始」，對應的那一列用 primaryContainer 標亮。
+ * 編號換成圖示徽章（四項是並列的，沒有先後）。四列進頁後 210ms 起每列晚 60ms 出現（淡入＋往上 8dp，徽章 0.6→1），不撒花。
+ * 下半頁是桌面圖示旅程（[Journey]）。沒有評估結果（不同意小測、或一題都沒答）時沒有「你的第一件事」，也不標亮。
+ */
+@Composable
+private fun StepValues(result: Assessment.Result?, reduced: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    var go by remember { mutableStateOf(reduced) }
+    LaunchedEffect(Unit) { go = true }
+    Headline(stringResource(R.string.n5_title), top = 24)
+    if (result != null) {
+        Gap(12.dp)
+        Text(
+            stringResource(R.string.n5_first, stringResource(result.step)),
+            style = MaterialTheme.typography.bodyLarge,
+            color = cs.onSurfaceVariant,
+        )
+    }
+    Gap(16.dp)
+    val hl = firstRow(result)
+    VALUE_ROWS.forEachIndexed { k, (icon, text) ->
+        val at = ROWS_AT_MS + STAGGER_MS * k
+        val a by animateFloatAsState(if (go) 1f else 0f, if (reduced) snap() else tween(200, at, ExpressiveDefaultEffects), label = "rowA$k")
+        val y by animateFloatAsState(if (go) 0f else 8f, if (reduced) snap() else tween(500, at, ExpressiveDefaultSpatial), label = "rowY$k")
+        val bs by animateFloatAsState(if (go) 1f else 0.6f, if (reduced) snap() else tween(500, at, ExpressiveDefaultSpatial), label = "rowBadge$k")
+        val on = k == hl
+        ListItem(
+            headlineContent = { Text(stringResource(text), fontWeight = if (on) FontWeight.Medium else null) },
+            modifier = Modifier
+                .padding(bottom = 4.dp)
+                .graphicsLayer {
+                    alpha = a
+                    translationY = y * density
+                }
+                .clip(MaterialTheme.shapes.large),
+            leadingContent = {
+                Box(
+                    Modifier.size(40.dp).graphicsLayer {
+                        scaleX = bs
+                        scaleY = bs
+                    }.clip(CircleShape).background(if (on) cs.surface else cs.secondaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Sym(icon, Modifier.size(24.dp), tint = if (on) cs.primary else cs.onSecondaryContainer)
+                }
+            },
+            colors = ListItemDefaults.colors(
+                containerColor = if (on) cs.primaryContainer else Color.Transparent,
+                headlineColor = if (on) cs.onPrimaryContainer else cs.onSurface,
+            ),
+        )
+    }
+    Journey(reduced)
 }
 
 /** 動效 M3（Figma motion 頁 M3、M4）：從進 N5 那一刻算 */

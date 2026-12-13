@@ -224,7 +224,10 @@
     <string name="n4r_ok">好，就从这件事开始</string>
     <string name="n4r_more">看看其他建议</string>
     <string name="n4r_less">收起</string>
-    <string name="n5_title">齿守会这样陪你</string>
+    <!-- App 自稱「我」（README「文字動效與自稱」） -->
+    <string name="n5_title">我会这样陪你</string>
+    <!-- 接上結果頁的「好，就从这件事开始」；%1$s＝「最值得先做的一件事」那句 -->
+    <string name="n5_first">你的第一件事：%1$s</string>
     <string name="n5_1">每天陪你刷满两分钟</string>
     <string name="n5_2">睡前帮你守住“刷完只喝白开水”</string>
     <string name="n5_3">随手记下今天的甜饮和甜食</string>
