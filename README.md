@@ -271,6 +271,7 @@ MD3 出處在每一條後面；m3.material.io 用瀏覽器讀（2026-12-13），
 ### 動效（M1～M6，Figma motion 頁）
 
 修改前後的截圖在 `docs/ui-r3/`（411dp、360dp 各一組修改前和修改後）；動效的螢幕錄影在 `docs/ui-r3/motion/`（M1～M5，模擬器錄的，冷啟動比實機慢）。
+第 4 輪（N0、N1、N5）的修改前後截圖在 `docs/ui-r4/`，錄影在 `docs/ui-r4/motion/`（M1 新版、M6、M3＋M4）。
 
 設計稿在 Figma「Ch!Sho」的 Motion 頁（每個動效一個 section，裡面一支手機畫面＋一張規格卡）；只改了 Motion 頁，其他頁沒動。
 「素材」section（5:2）是 IconResource 的桌面圖示 SVG 匯入（只轉格式），M1、M3、M4 的品牌圖和牙齒山都是它的複製。
