@@ -2,6 +2,16 @@
 
 package com.ch1sho.app.ui.screens
 
+import com.ch1sho.app.ui.IconArt
+import androidx.compose.foundation.layout.requiredSize
+import kotlinx.coroutines.delay
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -169,6 +179,16 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     // 開場的兩個版本隨機抽一個，存在開場進度裡（中途離開再回來還是同一個）
     val opening = remember { Openings.byId(d.oobe.opening) ?: Openings.pick() }
+    // 開場金句的打字效果只播一次（README「文字動效與自稱」）：播完記在開場進度裡；關閉動畫時不播
+    val typeOpening = remember { !adjust && !d.oobe.openingTyped && !reduced }
+    var openingReady by rememberSaveable { mutableStateOf(!typeOpening) }
+    var openingButton by remember { mutableStateOf(openingReady) }
+    LaunchedEffect(openingReady) {
+        if (openingReady && !openingButton) {
+            delay(60) // 按鈕比正文晚 60ms（M1）
+            openingButton = true
+        }
+    }
     LaunchedEffect(Unit) {
         if (!adjust && d.oobe.opening != opening.id) app.update { it.copy(oobe = it.oobe.copy(opening = opening.id)) }
     }
@@ -329,7 +349,18 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                 val stepQ = if (n == "N3") Assessment.byId(Assessment.FLOW[qi.coerceIn(0, Assessment.FLOW.size - 1)]) else null
                 val stepTimes = stepQ?.id == Assessment.TIMES.id
                 val actions: @Composable ColumnScope.() -> Unit = when (n) {
-                    "N0" -> ({ MButton(stringResource(R.string.oobe_start), true, { advance("start") }) })
+                    "N0" -> ({
+                        val a by animateFloatAsState(if (openingButton) 1f else 0f, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "startA")
+                        val y by animateFloatAsState(if (openingButton) 0f else 8f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "startY")
+                        MButton(
+                            stringResource(R.string.oobe_start), true, { advance("start") },
+                            Modifier.graphicsLayer {
+                                alpha = a
+                                translationY = y * this.density
+                            },
+                            enabled = openingButton,
+                        )
+                    })
                     "N1" -> ({
                         MButton(stringResource(R.string.n1_know), true, {
                             scope.launch { snackbar.showSnackbar(context.getString(R.string.snack_n1_know)) }
@@ -384,7 +415,10 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                 Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).navigationBarsPadding()) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                         when (n) {
-                            "N0" -> StepOpening(opening)
+                            "N0" -> StepOpening(opening, play = typeOpening && !openingReady, ready = openingReady) {
+                                openingReady = true
+                                app.update { it.copy(oobe = it.oobe.copy(openingTyped = true)) }
+                            }
                             "N1" -> Headline(stringResource(R.string.n1_title), top = 32)
                             "N1K" -> StepKeys()
                             "N2" -> StepConsent(age14) { age14 = it }
@@ -447,24 +481,86 @@ private fun Headline(text: String, top: Int) {
     Text(text, style = MaterialTheme.typography.headlineSmall)
 }
 
+/** 開場金句的節奏（動效 M1；Figma motion 頁 M1）：品牌圖先出來，400ms 後第一拍逐字、停半拍、第二拍逐字，再出正文和按鈕 */
+private const val TYPE_START_MS = 400L
+private const val TYPE_CHAR_MS = 70L
+private const val TYPE_BEAT_PAUSE_MS = 500L
+private const val TYPE_AFTER_MS = 120L
+
+/**
+ * N0（welcome）。Prob06-1：文字上方是品牌圖（A 版＝預設桌面圖示；B 版照舊是線稿）。
+ * 金句一字不改，只在逗號後斷成兩拍；打字效果只在這裡、只播一次（[play]）：播過、或關閉動畫時直接完整顯示。
+ * 讀屏一次讀完整句（金句是標題）。正文在 [ready] 之後才淡入。
+ */
 @Composable
-private fun StepOpening(o: Opening) {
-    val cs = MaterialTheme.colorScheme
-    if (o.icon != null) {
-        Box(
-            Modifier.padding(start = 8.dp, top = 24.dp).size(168.dp).rotate(-15f)
-                .clip(MaterialShapes.Cookie4Sided.toShape()).background(cs.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) { Sym(o.icon, Modifier.size(80.dp), tint = cs.onPrimaryContainer) }
+private fun StepOpening(o: Opening, play: Boolean, ready: Boolean, onTyped: () -> Unit) {
+    val motion = MaterialTheme.motionScheme
+    val full = stringResource(o.title)
+    val comma = full.indexOf('，')
+    val cut = if (comma < 0) full.length else comma + 1
+    var shown by remember { mutableIntStateOf(if (play) 0 else full.length) }
+    var started by remember { mutableStateOf(!play) }
+    LaunchedEffect(play) {
+        if (!play) {
+            shown = full.length
+            return@LaunchedEffect
+        }
+        started = true
+        delay(TYPE_START_MS)
+        for (k in 1..cut) {
+            shown = k
+            delay(TYPE_CHAR_MS)
+        }
+        delay(TYPE_BEAT_PAUSE_MS)
+        for (k in cut + 1..full.length) {
+            shown = k
+            delay(TYPE_CHAR_MS)
+        }
+        delay(TYPE_AFTER_MS)
+        onTyped()
+    }
+    val artA by animateFloatAsState(if (started) 1f else 0f, motion.slowEffectsSpec(), label = "brandAlpha")
+    val artS by animateFloatAsState(if (started) 1f else 0.9f, motion.defaultSpatialSpec(), label = "brandScale")
+    val art = Modifier.graphicsLayer {
+        alpha = artA
+        scaleX = artS
+        scaleY = artS
+    }
+    if (o.brand) {
+        IconArt(R.drawable.ic_launcher_background, 128.dp, MaterialTheme.shapes.extraLarge, Modifier.padding(top = 24.dp).then(art)) { layer ->
+            Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(layer))
+        }
     } else if (o.art != null) {
-        // B 版：第一輪的線稿（600×360），和 A 版的插圖一樣高、靠左
-        Image(painterResource(o.art), null, Modifier.padding(top = 24.dp).offset(x = (-16).dp).width(280.dp).heightIn(max = 168.dp))
+        // B 版：第一輪的線稿（600×360），靠左
+        Image(painterResource(o.art), null, Modifier.padding(top = 24.dp).offset(x = (-16).dp).width(280.dp).heightIn(max = 168.dp).then(art))
     }
     Gap(24.dp)
-    // 標題在逗號後面換行（不然「牙齿」會被拆在兩行）
-    Text(stringResource(o.title).replaceFirst("，", "，\n"), style = MaterialTheme.typography.displaySmall)
+    // 兩拍各一行（不然「牙齿」會被拆在兩行）；還沒打出來的字先佔位（透明），版面不跳
+    val display = if (comma < 0) full else full.substring(0, cut) + "\n" + full.substring(cut)
+    Text(
+        buildAnnotatedString {
+            display.forEachIndexed { k, c ->
+                val visible = (comma >= 0 && k == cut) || (if (k < cut) k else k - 1) < shown
+                if (visible) append(c) else withStyle(SpanStyle(color = Color.Transparent)) { append(c) }
+            }
+        },
+        Modifier.clearAndSetSemantics {
+            contentDescription = full
+            heading()
+        },
+        style = MaterialTheme.typography.displaySmall,
+    )
     Gap(16.dp)
-    Text(stringResource(o.body), style = MaterialTheme.typography.bodyLarge)
+    val bodyA by animateFloatAsState(if (ready) 1f else 0f, motion.defaultEffectsSpec(), label = "bodyAlpha")
+    val bodyY by animateFloatAsState(if (ready) 0f else 8f, motion.defaultSpatialSpec(), label = "bodyY")
+    Text(
+        stringResource(o.body),
+        Modifier.graphicsLayer {
+            alpha = bodyA
+            translationY = bodyY * density
+        },
+        style = MaterialTheme.typography.bodyLarge,
+    )
 }
 
 @Composable

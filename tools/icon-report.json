@@ -177,5 +177,9 @@
         "mipmap-xxxhdpi/ic_launcher_planet_round.png"
       ]
     }
+  ],
+  "brand": [
+    "drawable/brand_crown.xml",
+    "drawable/brand_earth.xml"
   ]
 }

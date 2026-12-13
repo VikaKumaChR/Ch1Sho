@@ -2,6 +2,12 @@
 
 package com.ch1sho.app.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.Image
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -111,6 +117,26 @@ fun ControlListItem(
             colors = colors,
             content = content,
         )
+    }
+}
+
+/**
+ * 桌面圖示的圖（開場的品牌圖、N5 的桌面圖示旅程）：自適應圖示的背景＋前景兩層。
+ * 圖層是 108dp、中間 72dp＝1024 的原圖，所以放大 1.5 倍讓原圖剛好是 [size]，外圍切掉；圓角用 MD3 的形狀 token。
+ * 只用現有的圖示資源（tools/gen_icon.py 從 IconResource 的 SVG 轉的），不另外畫。圖是裝飾，讀屏不讀。
+ */
+@Composable
+fun IconArt(
+    @DrawableRes background: Int,
+    size: Dp,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    foreground: @Composable BoxScope.(layer: Dp) -> Unit,
+) {
+    val layer = size * 1.5f
+    Box(modifier.size(size).clip(shape), contentAlignment = Alignment.Center) {
+        Image(painterResource(background), null, Modifier.requiredSize(layer))
+        foreground(layer)
     }
 }
 

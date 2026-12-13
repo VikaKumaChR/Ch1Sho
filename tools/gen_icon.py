@@ -236,8 +236,21 @@ def stage(st):
     }
 
 
+def brand_layers():
+    """開場和 N5 用的品牌圖分層（README「文字動效與自稱」、動效 M3）：預設圖示的前景拆成牙冠、大地兩個檔，
+    給「牙齒山從天上掉下來、扎根在大地」用。只是把同一個 SVG 的圖層分開轉，路徑和顏色原樣，座標和前景層一樣。"""
+    st = STAGES[0]
+    layers = read_svg(st["svg"])
+    return [
+        write("drawable/brand_crown.xml", vector(st["svg"], paths(layers, ["02-crown-fill", "03-crown-ink"]),
+              "品牌圖：預設圖示的牙冠（02-crown-fill、03-crown-ink）；座標和 ic_launcher_foreground 一樣")),
+        write("drawable/brand_earth.xml", vector(st["svg"], paths(layers, ["04-earth"]),
+              "品牌圖：預設圖示的大地（04-earth）；座標和 ic_launcher_foreground 一樣")),
+    ]
+
+
 def main():
-    report = {"viewport": VIEW, "artOffset": OFF, "legacyPx": DENSITIES, "stages": [stage(st) for st in STAGES]}
+    report = {"viewport": VIEW, "artOffset": OFF, "legacyPx": DENSITIES, "stages": [stage(st) for st in STAGES], "brand": brand_layers()}
     with open(os.path.join(HERE, "icon-report.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
     for s in report["stages"]:

@@ -137,12 +137,13 @@ object Sources {
 
 // ---------- 開場的兩個版本（第一次進開場時隨機抽一個，存在開場進度裡） ----------
 
-data class Opening(val id: String, @StringRes val title: Int, @StringRes val body: Int, @DrawableRes val icon: Int?, @DrawableRes val art: Int?)
+/** brand＝文字上方放品牌圖（預設桌面圖示，Prob06-1）；art＝B 版的線稿 */
+data class Opening(val id: String, @StringRes val title: Int, @StringRes val body: Int, val brand: Boolean, @DrawableRes val art: Int?)
 
 object Openings {
     val ALL = listOf(
-        Opening("a", R.string.opening_a_title, R.string.opening_a_body, icon = R.drawable.ms_dentistry_fill1, art = null),
-        Opening("b", R.string.opening_b_title, R.string.opening_b_body, icon = null, art = R.drawable.hook),
+        Opening("a", R.string.opening_a_title, R.string.opening_a_body, brand = true, art = null),
+        Opening("b", R.string.opening_b_title, R.string.opening_b_body, brand = false, art = R.drawable.hook),
     )
 
     fun byId(id: String?) = ALL.firstOrNull { it.id == id }

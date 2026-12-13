@@ -97,6 +97,8 @@ data class OobeState(
     val waitFirstBrush: Boolean = false,
     /** 抽到的開場版本 a／b（回到開場還是同一個） */
     val opening: String? = null,
+    /** 開場金句的打字效果播過了（只播一次；README「文字動效與自稱」）。不是個人資料，只是開場進度 */
+    val openingTyped: Boolean = false,
 )
 
 @Serializable
