@@ -1,3 +1,6 @@
+# Ch1Sho
+You might be a plate, but your teeth aren't — a dental care companion app. Understand and take better care of your teeth.
+
 # 齿守 Android（Phase 02）
 
 微信小程式（Phase 01，`../../Widget/`）的機制、規則、資料和文案搬到 Android 原生。
