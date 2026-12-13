@@ -866,9 +866,10 @@ private const val STAGGER_MS = 60
 private val JOURNEY_TILE = 64.dp
 
 /**
- * N5 下半頁：桌面圖示旅程（連續記錄 7／14／30 天換桌面圖示，LauncherIcon.kt）。四格都是現有的桌面圖示資源，沒有另外畫。
- * 第一格＝預設圖示：牙冠從格子上方的天空掉下來，落在大地上（動效 M3）。slow spatial 會微微過衝再回到地面，有份量但不彈跳、不震畫面；
- * 大地的圖層在牙冠上面，所以落地後就是「根植於大地」的預設圖示。另外三格晚一點、每格晚 60ms 淡入。
+ * N5 下半頁：桌面圖示旅程（README「桌面圖示旅程」；連續記錄 7／14／30 天換桌面圖示，LauncherIcon.kt）。
+ * 第一格＝現在的預設圖示：牙冠從格子上方的天空掉下來，落在大地上（動效 M3）。slow spatial 會微微過衝再回到地面，有份量但不彈跳、不震畫面；
+ * 大地的圖層在牙冠上面，所以落地後就是「根植於大地」的預設圖示。
+ * 後三格賣關子（Prob12）：同樣大小、同樣形狀的空格，中間一個問號，只寫天數；不出現之後的圖示（換的那天才揭曉）。晚一點、每格晚 60ms 淡入。
  * 只在開場看一次；關閉動畫時直接是落地後的樣子。圖是裝飾，讀屏只讀標題和天數。
  */
 @Composable
@@ -914,9 +915,7 @@ private fun Journey(reduced: Boolean) {
                         )
                         Image(painterResource(R.drawable.brand_earth), null, Modifier.requiredSize(layer))
                     }
-                    LauncherIcon.Stage.SKY -> JourneyTile(R.drawable.ic_launcher_sky_background, R.drawable.ic_launcher_sky_foreground, shape)
-                    LauncherIcon.Stage.SPACE -> JourneyTile(R.drawable.ic_launcher_space_background, R.drawable.ic_launcher_space_foreground, shape)
-                    LauncherIcon.Stage.PLANET -> JourneyTile(R.drawable.ic_launcher_planet_background, R.drawable.ic_launcher_planet_foreground, shape)
+                    else -> MysteryTile(shape)
                 }
                 Gap(6.dp)
                 Text(
@@ -929,9 +928,13 @@ private fun Journey(reduced: Boolean) {
     }
 }
 
+/** 還沒揭曉的那一格：surfaceContainerHighest 的空格＋問號（和 N1 冒出來的問號同一個符號，只代表「好奇」） */
 @Composable
-private fun JourneyTile(@DrawableRes background: Int, @DrawableRes foreground: Int, shape: Shape) {
-    IconArt(background, JOURNEY_TILE, shape) { layer -> Image(painterResource(foreground), null, Modifier.requiredSize(layer)) }
+private fun MysteryTile(shape: Shape) {
+    val cs = MaterialTheme.colorScheme
+    Box(Modifier.size(JOURNEY_TILE).clip(shape).background(cs.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+        Sym(R.drawable.ms_question_mark, Modifier.size(28.dp), tint = cs.onSurfaceVariant)
+    }
 }
 
 /** M2：結果頁「最值得先做的一件事」卡片的底邊（相對於開場的 Box），以及那張卡的類別圖示 */
