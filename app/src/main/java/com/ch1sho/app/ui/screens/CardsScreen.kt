@@ -51,6 +51,7 @@ import com.ch1sho.app.data.Sources
 import com.ch1sho.app.ui.AppActions
 import com.ch1sho.app.ui.BlockTonal
 import com.ch1sho.app.ui.DecoratedCard
+import com.ch1sho.app.ui.cardShape
 import com.ch1sho.app.ui.Gap
 import com.ch1sho.app.ui.Sheet
 import com.ch1sho.app.ui.SheetTitle
@@ -88,9 +89,9 @@ fun CardsScreen(d: AppData, now: Long, app: AppActions) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // 卡片裝飾規格：只有左下徽章（主題圖示），沒有前置圖示——兩個都放會講同一件事（README「卡片裝飾」）
+            // 類別圖示：右下角，形狀＝分類、圖示＝這張卡的主題；沒有前置圖示——兩個都放會講同一件事（README「類別圖示」，Prob10）
             list.forEach { c ->
-                DecoratedCard(badge = Cards.badge(c.id), outlined = true, onClick = { detail = c.id }) {
+                DecoratedCard(mark = cardShape(c.cat) to Cards.badge(c.id), outlined = true, onClick = { detail = c.id }) {
                     Text(stringResource(c.title), style = MaterialTheme.typography.titleMedium)
                     Gap(4.dp)
                     Text(stringResource(c.question), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)

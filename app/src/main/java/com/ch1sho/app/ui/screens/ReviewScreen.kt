@@ -1,7 +1,9 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package com.ch1sho.app.ui.screens
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -90,8 +92,8 @@ fun ReviewScreen(d: AppData, now: Long, app: AppActions) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.review_since, monthDay(start), s.dayNo), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
-            // 须知：前置 info＝「這是說明」；左下徽章 compare_arrows＝「比較兩週」（兩個圖示講的不是同一件事）
-            DecoratedCard(Modifier.padding(top = 4.dp), leading = R.drawable.ms_info, badge = R.drawable.ms_compare_arrows) {
+            // 须知：前置 info＝「這是說明」；右下的類別圖示 compare_arrows＝「比較兩週」（兩個圖示講的不是同一件事）
+            DecoratedCard(Modifier.padding(top = 4.dp), leading = R.drawable.ms_info, mark = MaterialShapes.Flower to R.drawable.ms_compare_arrows) {
                 Text(stringResource(R.string.review_intro), style = MaterialTheme.typography.bodyMedium)
                 Gap(4.dp)
                 Text(stringResource(R.string.review_intro_note), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)

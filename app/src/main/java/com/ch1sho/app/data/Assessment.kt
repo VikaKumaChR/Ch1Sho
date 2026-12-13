@@ -86,17 +86,34 @@ object Assessment {
     /** 開場的顏色狀態：gray／good／watch／risk */
     fun stateOf(a: Map<String, Int>): String = levelOf(a) ?: "gray"
 
-    data class Result(val level: String, @StringRes val goods: List<Int>, @StringRes val step: Int, @StringRes val tips: List<Int>)
+    /**
+     * stepId：「最值得先做的一件事」來自哪一題（R1＝熬夜那一條；null＝都做得不錯，step 是「继续保持」）。
+     * stepCat：那一題的類別，用來挑結果卡片上的類別圖示（README「類別圖示」）；「继续保持」講的是睡前只喝白开水，算 night。
+     */
+    data class Result(
+        val level: String,
+        @StringRes val goods: List<Int>,
+        @StringRes val step: Int,
+        @StringRes val tips: List<Int>,
+        val stepId: String? = null,
+    ) {
+        val stepCat: String get() = stepId?.let { byId(it).cat } ?: "night"
+    }
 
     fun evaluate(a: Map<String, Int>): Result? {
         val level = levelOf(a) ?: return null
         val scored = QUESTIONS.filter { answered(a, it) && !skipped(a, it) }
         fun score(q: Question) = q.scores[a.getValue(q.id)]
         val goods = scored.filter { score(it) == 0 }.take(2).map { it.good!! }
-        val tips = PRIORITY.map(::byId).filter { answered(a, it) && !skipped(a, it) && score(it) > 0 }.map { it.tip!! }.toMutableList()
+        val weak = PRIORITY.map(::byId).filter { answered(a, it) && !skipped(a, it) && score(it) > 0 }
+        val tips = weak.map { it.tip!! }.toMutableList()
+        val ids = weak.map { it.id }.toMutableList()
         // 熬夜不計分，只在建議的最後多一條
-        if (answered(a, LATE) && a.getValue(LATE.id) >= LATE_TIP_FROM) tips += LATE.tip!!
-        return Result(level, goods, tips.firstOrNull() ?: R.string.q_keep_going, tips)
+        if (answered(a, LATE) && a.getValue(LATE.id) >= LATE_TIP_FROM) {
+            tips += LATE.tip!!
+            ids += LATE.id
+        }
+        return Result(level, goods, tips.firstOrNull() ?: R.string.q_keep_going, tips, ids.firstOrNull())
     }
 
     /**

@@ -2,6 +2,10 @@
 
 package com.ch1sho.app.ui
 
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Shape
@@ -140,51 +144,95 @@ fun IconArt(
     }
 }
 
-/** 徽章：MaterialShapes 的 Cookie9Sided（邊緣圓潤的扇貝形，不用 Burst 那類尖角的），上面一個 Material Symbol */
-private val BADGE = 52.dp
-private val BADGE_BLEED = 8.dp // 往左、往下推出卡片，讓卡片的圓角切掉一角，看起來是「墊在角落」
-private val LEAD_COL = 56.dp // 前置圖示或徽章那一欄：16 + 24 + 16，文字從這裡開始
+/** 類別圖示整組向左傾斜的角度（和開場原本的類別圖示一樣） */
+const val MARK_TILT = -15f
 
-@Composable
-private fun CornerBadge(@DrawableRes icon: Int, modifier: Modifier = Modifier) {
-    val cs = MaterialTheme.colorScheme
-    Box(
-        modifier.size(BADGE).clip(MaterialShapes.Cookie9Sided.toShape()).background(cs.secondaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        // 圖示放在露出來的那一塊的中間（徽章被切掉的是左下角）
-        Sym(icon, Modifier.offset(x = BADGE_BLEED / 2, y = -BADGE_BLEED / 2).size(20.dp), tint = cs.onSecondaryContainer)
-    }
+/** 卡片上的類別圖示：72dp，往右、往下推出 16dp，讓卡片的圓角切掉一塊（README「類別圖示」） */
+val MARK_SIZE = 72.dp
+val MARK_BLEED = 16.dp
+
+/** 類別圖示的形狀：只用邊緣圓潤的 MaterialShapes（不用 Burst、Boom、VerySunny、SoftBurst 這類尖角的）。開場小測的類別 */
+fun quizShape(cat: String?): RoundedPolygon = when (cat) {
+    "sugar" -> MaterialShapes.Cookie6Sided
+    "night" -> MaterialShapes.Sunny // Sample01 的形狀
+    "clean" -> MaterialShapes.Cookie9Sided
+    "rhythm" -> MaterialShapes.Clover4Leaf
+    "you" -> MaterialShapes.Puffy
+    else -> MaterialShapes.Cookie4Sided // 評估結果（開場原本的形狀）
+}
+
+/** 卡冊的分類 */
+fun cardShape(cat: String): RoundedPolygon = when (cat) {
+    "teeth" -> MaterialShapes.Cookie7Sided
+    "history" -> MaterialShapes.Clover8Leaf
+    "dentist" -> MaterialShapes.PuffyDiamond
+    else -> MaterialShapes.Cookie12Sided // 护理工具
 }
 
 /**
- * 卡片裝飾規格（README「卡片裝飾」）：
+ * 一組類別圖示（README「類別圖示」，Prob10）：形狀和圖示是一組，一起向左傾斜 15°、一起半透明。
+ * 圖示在形狀裡偏左上（中心在 0.45、0.4），露在卡片圓角沒切掉的那一塊。顏色由呼叫的地方給（卡片上＝內容色的 10%／36%）。
+ * 是裝飾，讀屏不讀。
+ */
+@Composable
+fun CategoryMark(
+    shape: RoundedPolygon,
+    @DrawableRes icon: Int,
+    size: Dp,
+    shapeColor: Color,
+    iconColor: Color,
+    modifier: Modifier = Modifier,
+    alpha: Float = 1f,
+    scale: Float = 1f,
+) {
+    val iconSize = size * 0.375f
+    Box(
+        modifier.size(size).graphicsLayer {
+            rotationZ = MARK_TILT
+            this.alpha = alpha
+            scaleX = scale
+            scaleY = scale
+        },
+    ) {
+        Box(Modifier.matchParentSize().background(shapeColor, shape.toShape()))
+        Sym(icon, Modifier.offset(x = size * 0.45f - iconSize / 2, y = size * 0.4f - iconSize / 2).size(iconSize), tint = iconColor)
+    }
+}
+
+/** 卡片上的類別圖示：右下角、往外推出 [MARK_BLEED]，顏色跟著卡片的內容色（形狀 10%、圖示 36%） */
+@Composable
+fun BoxScope.CardMark(shape: RoundedPolygon, @DrawableRes icon: Int, modifier: Modifier = Modifier, alpha: Float = 1f, scale: Float = 1f) {
+    val content = LocalContentColor.current
+    CategoryMark(
+        shape, icon, MARK_SIZE, content.copy(alpha = MARK_SHAPE_ALPHA), content.copy(alpha = MARK_ICON_ALPHA),
+        modifier.align(Alignment.BottomEnd).offset(x = MARK_BLEED, y = MARK_BLEED), alpha, scale,
+    )
+}
+
+/** 卡片上的類別圖示顏色：內容色的 10%（形狀）和 36%（圖示） */
+const val MARK_SHAPE_ALPHA = 0.10f
+const val MARK_ICON_ALPHA = 0.36f
+
+/**
+ * 卡片裝飾規格（README「類別圖示」）：
  * - [leading]：標題前的引導圖示（24dp，onSurfaceVariant），說「這張卡是什麼」，例如须知＝info。
- * - [badge]：左下角的 Cookie9Sided 徽章（secondaryContainer），上面的圖示說「卡片內容講什麼」。
- *   徽章只在左邊那一欄，不墊在文字底下（MD3 cards：不建議把文字疊在圖上）。
- * - 同一張卡的前置圖示和徽章圖示不能講同一件事；會重複時只留一個。
- * - 圖示都是裝飾（contentDescription＝null），讀屏只讀文字。
+ * - [mark]：右下角的類別圖示（形狀＋圖示），說「內容講什麼」；在文字下面那一層，不碰到文字的起點。
+ * - 同一張卡的前置圖示和類別圖示不能講同一件事；會重複時只留一個。
  */
 @Composable
 fun DecoratedCard(
     modifier: Modifier = Modifier,
     @DrawableRes leading: Int? = null,
-    @DrawableRes badge: Int? = null,
+    mark: Pair<RoundedPolygon, Int>? = null,
     outlined: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    // 前置圖示在左上、徽章在左下：兩個都有時，卡片至少要放得下兩個，不讓它們疊在一起
-    val minH = when {
-        leading != null && badge != null -> 16.dp + 24.dp + 8.dp + (BADGE - BADGE_BLEED)
-        badge != null -> 16.dp + (BADGE - BADGE_BLEED)
-        else -> 0.dp
-    }
     val inner: @Composable ColumnScope.() -> Unit = {
-        Box(Modifier.fillMaxWidth().heightIn(min = minH)) {
-            if (badge != null) CornerBadge(badge, Modifier.align(Alignment.BottomStart).offset(x = -BADGE_BLEED, y = BADGE_BLEED))
-            Row(Modifier.fillMaxWidth().padding(start = if (leading != null) 16.dp else if (badge != null) LEAD_COL else 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = if (mark != null) MARK_SIZE - MARK_BLEED + 16.dp else 0.dp)) {
+            if (mark != null) CardMark(mark.first, mark.second)
+            Row(Modifier.fillMaxWidth().padding(16.dp)) {
                 if (leading != null) Sym(leading, Modifier.padding(end = 16.dp).size(24.dp), tint = cs.onSurfaceVariant)
                 Column(Modifier.weight(1f), content = content)
             }

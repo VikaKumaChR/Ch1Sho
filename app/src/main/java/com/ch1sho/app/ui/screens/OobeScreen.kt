@@ -2,6 +2,16 @@
 
 package com.ch1sho.app.ui.screens
 
+import com.ch1sho.app.ui.quizShape
+import com.ch1sho.app.ui.MARK_ICON_ALPHA
+import com.ch1sho.app.ui.MARK_SHAPE_ALPHA
+import com.ch1sho.app.ui.MARK_BLEED
+import com.ch1sho.app.ui.MARK_SIZE
+import com.ch1sho.app.ui.CategoryMark
+import com.ch1sho.app.ui.CardMark
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.zIndex
 import com.ch1sho.app.ui.IconArt
 import androidx.compose.foundation.layout.requiredSize
 import kotlinx.coroutines.delay
@@ -146,6 +156,12 @@ private val BRUSH_PERIODS = setOf("morning", "night", "late")
 private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
+// M3 Expressive 的 default effects 給其他平台的 cubic-bezier 近似（m3.material.io/styles/motion/overview/specs）：要加延遲時用
+private val ExpressiveDefaultEffects = CubicBezierEasing(0.34f, 0.80f, 0.34f, 1.00f)
+
+/** 換頁時舊頁淡出的時間（和 AnimatedContent 的退場一樣） */
+private const val PAGE_EXIT_MS = 150L
+
 // 右下角圖示的位置（和小程式一樣）：320×320dp、超出右邊 76dp、下邊 48dp，向左傾斜 15°
 private const val ICON_SIZE = 320f
 private const val ICON_RIGHT = -76f
@@ -177,6 +193,9 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
     var wake by rememberSaveable { mutableStateOf(d.profile.wake ?: T.DEFAULT_WAKE) }
     var bed by rememberSaveable { mutableStateOf(d.profile.bed ?: T.DEFAULT_BED) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    // 結果頁卡片上的類別圖示看得到了沒：從最後一題進來時先藏著，等「下一步」飛進卡片角落（M2）之後才出現
+    var marksOn by rememberSaveable { mutableStateOf(true) }
+    var stepCardBottom by remember { mutableFloatStateOf(-1f) }
     // 開場的兩個版本隨機抽一個，存在開場進度裡（中途離開再回來還是同一個）
     val opening = remember { Openings.byId(d.oobe.opening) ?: Openings.pick() }
     // 開場金句的打字效果只播一次（README「文字動效與自稱」）：播完記在開場進度裡；關閉動畫時不播
@@ -226,6 +245,10 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
             node = n
             qIndex = i
         } else {
+            if (n == "N4R") {
+                marksOn = reduced || node != "N3"
+                stepCardBottom = -1f
+            }
             if (n == "N6" && T.period(System.currentTimeMillis(), d.profile) !in BRUSH_PERIODS) {
                 finish(waitFirst = true) // 現在不是刷牙時間：結束開場，首頁顯示「第一次刷牙」
                 return
@@ -269,17 +292,29 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
         }
         else -> null
     }
-    SideEffect { onScheme(scheme) }
+    // 進 N5：舊頁先用原來的顏色淡出（150ms），再開始換色（M4；換色本身由 Ch1ShoTheme 用 slow effects 過渡）
+    var emitted by remember { mutableStateOf(scheme) }
+    LaunchedEffect(scheme) {
+        if (node == "N5" && !reduced && emitted != scheme) delay(PAGE_EXIT_MS)
+        emitted = scheme
+    }
+    SideEffect { onScheme(emitted) }
     val gray = scheme == OobeSchemes.Gray
 
     val question = if (node == "N3") Assessment.byId(Assessment.FLOW[qIndex.coerceIn(0, Assessment.FLOW.size - 1)]) else null
     val isTimes = question?.id == Assessment.TIMES.id
     val result = if (node == "N4R") Assessment.evaluate(answers) else null
-    val catIcon = when {
-        question != null -> Assessment.catIcon(question.cat)
-        result != null -> Assessment.resultIcon(result.level)
-        else -> null
+    // 背景的類別圖示只在小測出現（每一類一個形狀，README「類別圖示」）；結果頁的圖示在卡片右下角（Prob06-2）。
+    // 離開小測時整組跟著淡出，所以記住最後一組
+    val lastMark = remember { arrayOf<Any>(Assessment.catIcon("sugar"), quizShape("sugar")) }
+    if (question != null) {
+        lastMark[0] = Assessment.catIcon(question.cat)
+        lastMark[1] = quizShape(question.cat)
     }
+    val catIcon = lastMark[0] as Int
+    val catShape = lastMark[1] as RoundedPolygon
+    val docking = node == "N4R" && !marksOn
+    val dock = if (docking && result != null && stepCardBottom >= 0f) Dock(stepCardBottom, quizShape(result.stepCat), Assessment.catIcon(result.stepCat)) else null
     val wantButton = node == "N3" && (isTimes || selected != -1)
 
     fun onNext() {
@@ -317,8 +352,14 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
             originY = it.positionInRoot().y
         },
     ) {
-        if (catIcon != null && boxW > 0f) {
-            CatMorph(catIcon, wantButton, gray, boxW, boxH, btnTop, btnH, reduced, nextOn) { nextOn = it }
+        if (boxW > 0f) {
+            // 往卡片角落移的時候畫在內容上面（不然會被卡片蓋住）；平常在內容下面
+            Box(Modifier.fillMaxSize().zIndex(if (docking) 1f else 0f)) {
+                CatMorph(
+                    catIcon, catShape, wantButton, gray, boxW, boxH, btnTop, btnH, reduced, nextOn, { nextOn = it },
+                    present = question != null, docking = docking, dock = dock, onDocked = { marksOn = true },
+                )
+            }
         }
         Column(Modifier.fillMaxSize()) {
             TopAppBar(
@@ -436,7 +477,9 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                                     }
                                 }
                             }
-                            "N4R" -> StepResult(result, showAll)
+                            "N4R" -> StepResult(result, showAll, marksOn) { c ->
+                                stepCardBottom = c.positionInRoot().y + c.size.height - originY
+                            }
                             "N5" -> StepValues()
                             "N6" -> {
                                 val late = T.period(System.currentTimeMillis(), d.profile) == "late"
@@ -666,27 +709,46 @@ private fun TimesGroup(wake: String, bed: String, noAnswer: Boolean, onOpen: (St
     }
 }
 
+/**
+ * N4R。兩張卡的右下角各有一組類別圖示（README「類別圖示」，Prob06-2）：
+ * 「你已经做得不错的」＝評估結果的植物圖示（Cookie4Sided），「最值得先做的一件事」＝那件事的類別。
+ * [marksOn] 之前先藏著：最後一題的「下一步」會飛進「最值得先做的一件事」的角落（M2），到了才換成卡片自己的圖示，
+ * 另一張晚 60ms 出現。[onStepCard] 回報那張卡的位置。
+ */
 @Composable
-private fun StepResult(result: Assessment.Result?, showAll: Boolean) {
+private fun StepResult(result: Assessment.Result?, showAll: Boolean, marksOn: Boolean, onStepCard: (LayoutCoordinates) -> Unit) {
     val cs = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val stepA by animateFloatAsState(if (marksOn) 1f else 0f, motion.fastEffectsSpec(), label = "stepMark")
+    val goodsA by animateFloatAsState(if (marksOn) 1f else 0f, tween(200, 60, ExpressiveDefaultEffects), label = "goodsMark")
+    val goodsS by animateFloatAsState(if (marksOn) 1f else 0.8f, motion.defaultSpatialSpec(), label = "goodsMarkScale")
     Headline(stringResource(R.string.n4r_title), top = 16)
     Gap(16.dp)
     if (result != null) {
         if (result.goods.isNotEmpty()) {
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.n4r_goods), style = MaterialTheme.typography.titleMedium)
-                    Gap(8.dp)
-                    result.goods.forEach { Bullet(stringResource(it)) }
+                Box(Modifier.fillMaxWidth()) {
+                    CardMark(quizShape(null), Assessment.resultIcon(result.level), alpha = goodsA, scale = goodsS)
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(R.string.n4r_goods), style = MaterialTheme.typography.titleMedium)
+                        Gap(8.dp)
+                        result.goods.forEach { Bullet(stringResource(it)) }
+                    }
                 }
             }
             Gap(12.dp)
         }
-        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = cs.primaryContainer)) {
-            Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.n4r_step), style = MaterialTheme.typography.titleMedium)
-                Gap(8.dp)
-                Text(stringResource(result.step), style = MaterialTheme.typography.bodyLarge)
+        Card(
+            Modifier.fillMaxWidth().onGloballyPositioned(onStepCard),
+            colors = CardDefaults.cardColors(containerColor = cs.primaryContainer),
+        ) {
+            Box(Modifier.fillMaxWidth()) {
+                CardMark(quizShape(result.stepCat), Assessment.catIcon(result.stepCat), alpha = stepA)
+                Column(Modifier.padding(16.dp)) {
+                    Text(stringResource(R.string.n4r_step), style = MaterialTheme.typography.titleMedium)
+                    Gap(8.dp)
+                    Text(stringResource(result.step), style = MaterialTheme.typography.bodyLarge)
+                }
             }
         }
         // 第一條已經在「最值得先做的一件事」，不再重複
@@ -717,13 +779,27 @@ private fun StepValues() {
     }
 }
 
+/** M2：結果頁「最值得先做的一件事」卡片的底邊（相對於開場的 Box），以及那張卡的類別圖示 */
+private class Dock(val bottom: Float, val shape: RoundedPolygon, @DrawableRes val icon: Int)
+
+/** 單位大小的 MaterialShapes 放到 [size]、向左傾斜、移到 (left, top) */
+private fun placed(size: Float, left: Float, top: Float) = android.graphics.Matrix().apply {
+    postScale(size, size)
+    postRotate(ICON_ROTATE, size / 2, size / 2)
+    postTranslate(left, top)
+}
+
 /**
- * 右下角的類別圖示 ↔「下一步」：同一個形狀。平常是右下角的 cookie（primary-container、0.4），選了答案變形成按鈕的膠囊
- * （不透明、按鈕的顏色），變好之後按鈕本身淡入、形狀藏起來。系統移除動畫時直接切換。
+ * 小測右下角的類別圖示 ↔「下一步」：同一個形狀（每一類一個形狀，README「類別圖示」）。
+ * 平常是右下角的形狀（primary-container、0.4），選了答案變形成按鈕的膠囊（不透明、按鈕的顏色），變好之後按鈕本身淡入、形狀藏起來。
+ * 換題時膠囊變回下一類的形狀。離開小測時整組淡出（[present]），不在第一幀就消失。
+ * [docking]（M2）：最後一題按「下一步」之後，膠囊縮小、變成那件事的形狀，飛進結果卡片的右下角，到了再換成卡片自己的圖示。
+ * 系統移除動畫時直接切換。
  */
 @Composable
 private fun CatMorph(
     icon: Int,
+    shape: RoundedPolygon,
     toButton: Boolean,
     filled: Boolean,
     w: Float,
@@ -733,39 +809,38 @@ private fun CatMorph(
     reduced: Boolean,
     buttonVisible: Boolean,
     onButtonVisible: (Boolean) -> Unit,
+    present: Boolean,
+    docking: Boolean,
+    dock: Dock?,
+    onDocked: () -> Unit,
 ) {
     val density = LocalDensity.current
     val cs = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
     val d = density.density
     val size = ICON_SIZE * d
     val left = w - size - ICON_RIGHT * d
     val top = h - size - ICON_BOTTOM * d
-    val cookie = remember(w, h) {
-        val m = android.graphics.Matrix().apply {
-            postScale(size, size)
-            postRotate(ICON_ROTATE, size / 2, size / 2)
-            postTranslate(left, top)
-        }
-        MaterialShapes.Cookie4Sided.transformed(m)
-    }
+    val cookie = remember(w, h, shape) { shape.transformed(placed(size, left, top)) }
     val canMorph = btnTop >= 0f && btnH > 0f
-    val morph = remember(w, btnTop, btnH, cookie) {
+    val pill = remember(w, btnTop, btnH) {
         if (!canMorph) null
         else {
             val pad = 16 * d + 0.5f // 左右照頁面的內距；往裡縮一點，按鈕蓋上去時不露邊
-            val pill = RoundedPolygon.rectangle(
+            RoundedPolygon.rectangle(
                 width = w - pad * 2,
                 height = btnH - 1f,
                 rounding = CornerRounding((btnH - 1f) / 2),
                 centerX = w / 2,
                 centerY = btnTop + btnH / 2,
             )
-            Morph(cookie, pill)
         }
     }
+    val morph = remember(cookie, pill) { pill?.let { Morph(cookie, it) } }
     val progress = remember { Animatable(if (toButton) 1f else 0f) }
-    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    LaunchedEffect(toButton, canMorph) {
+    val spatial = motion.defaultSpatialSpec<Float>()
+    LaunchedEffect(toButton, canMorph, docking) {
+        if (docking) return@LaunchedEffect // 正在飛向卡片：不變回背景的形狀
         if (toButton && reduced) {
             progress.snapTo(1f)
             onButtonVisible(true)
@@ -776,33 +851,84 @@ private fun CatMorph(
             launch {
                 progress.animateTo(1f, spatial)
             }
-            kotlinx.coroutines.delay(280) // 形狀變得差不多是膠囊了，按鈕本身淡入
+            delay(280) // 形狀變得差不多是膠囊了，按鈕本身淡入
             onButtonVisible(true)
         } else {
             onButtonVisible(false)
             if (reduced) progress.snapTo(0f) else progress.animateTo(0f, spatial)
         }
     }
-    val p = progress.value
+    val presence by animateFloatAsState(
+        if (present || docking) 1f else 0f,
+        if (reduced) snap() else tween(PAGE_EXIT_MS.toInt(), easing = if (present) EmphasizedDecelerate else EmphasizedAccelerate),
+        label = "catPresence",
+    )
     val btnColor = if (filled) cs.primary else cs.secondaryContainer
-    val hideShape = toButton && p >= 0.999f && buttonVisible
+    val bgColor = cs.primaryContainer.copy(alpha = 0.4f)
     val path = remember { android.graphics.Path() }
-    if (!hideShape) {
+
+    // ---- M2：飛進卡片角落 ----
+    val dockP = remember { Animatable(0f) }
+    val moverA = remember { Animatable(1f) }
+    val markSize = MARK_SIZE.value * d
+    val startIsPill = remember(docking) { pill != null && progress.value > 0.5f }
+    val dockPoly = remember(dock?.bottom, dock?.shape, w) {
+        dock?.let { it.shape.transformed(placed(markSize, w - markSize, it.bottom - markSize + MARK_BLEED.value * d)) }
+    }
+    val dockMorph = remember(startIsPill, dockPoly) { dockPoly?.let { Morph(if (startIsPill && pill != null) pill else cookie, it) } }
+    LaunchedEffect(docking, dockPoly != null) {
+        if (!docking) {
+            dockP.snapTo(0f)
+            moverA.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (dockPoly == null) return@LaunchedEffect // 還沒量到卡片：先停在原地
+        dockP.animateTo(1f, motion.slowSpatialSpec())
+        onDocked()
+        moverA.animateTo(0f, motion.fastEffectsSpec())
+    }
+    if (docking) {
+        if (moverA.value > 0f) {
+            Canvas(Modifier.fillMaxSize()) {
+                val t = dockP.value
+                val outline = dockMorph?.toPath(t.coerceIn(-0.1f, 1.1f), path)
+                    ?: (if (startIsPill && pill != null) pill else cookie).toPath(path)
+                val c = lerp(if (startIsPill) btnColor else bgColor, cs.onPrimaryContainer.copy(alpha = MARK_SHAPE_ALPHA), t.coerceIn(0f, 1f))
+                drawPath(outline.asComposePath(), c, alpha = moverA.value)
+            }
+        }
+        if (dock != null) {
+            // 圖示在後半段才淡入，停在卡片圖示的位置（同一個 CategoryMark，只是不畫形狀）
+            CategoryMark(
+                dock.shape, dock.icon, MARK_SIZE, Color.Transparent, cs.onPrimaryContainer.copy(alpha = MARK_ICON_ALPHA),
+                Modifier.offset(
+                    x = with(density) { (w - markSize).toDp() },
+                    y = with(density) { (dock.bottom - markSize).toDp() } + MARK_BLEED,
+                ),
+                alpha = ((dockP.value - 0.5f) / 0.5f).coerceIn(0f, 1f) * moverA.value,
+            )
+        }
+        return
+    }
+
+    val p = progress.value
+    val hideShape = toButton && p >= 0.999f && buttonVisible
+    if (!hideShape && presence > 0f) {
         Canvas(Modifier.fillMaxSize()) {
-            val shape = morph?.toPath(p.coerceIn(-0.1f, 1.1f), path) ?: cookie.toPath(path)
-            val c = lerp(cs.primaryContainer.copy(alpha = 0.4f), btnColor, (if (morph == null) 0f else p).coerceIn(0f, 1f))
-            drawPath(shape.asComposePath(), c)
+            val outline = morph?.toPath(p.coerceIn(-0.1f, 1.1f), path) ?: cookie.toPath(path)
+            val c = lerp(bgColor, btnColor, (if (morph == null) 0f else p).coerceIn(0f, 1f))
+            drawPath(outline.asComposePath(), c, alpha = presence)
         }
     }
     // 圖示：320dp 的方框、向左傾斜 15°；往左上偏一點，露在按鈕上方。變成按鈕時先淡出、縮小
-    val iconA by animateFloatAsState(if (toButton) 0f else 1f, if (reduced) snap() else MaterialTheme.motionScheme.fastEffectsSpec(), label = "catIcon")
-    val iconS by animateFloatAsState(if (toButton) 0.6f else 1f, if (reduced) snap() else MaterialTheme.motionScheme.fastSpatialSpec(), label = "catIconScale")
+    val iconA by animateFloatAsState(if (toButton) 0f else 1f, if (reduced) snap() else motion.fastEffectsSpec(), label = "catIcon")
+    val iconS by animateFloatAsState(if (toButton) 0.6f else 1f, if (reduced) snap() else motion.fastSpatialSpec(), label = "catIconScale")
     Box(
         Modifier.offset(x = with(density) { left.toDp() }, y = with(density) { top.toDp() }).size(ICON_SIZE.dp).rotate(ICON_ROTATE),
     ) {
         AnimatedContent(icon, Modifier.offset(x = (ICON_SIZE * 0.45f - 60).dp, y = (ICON_SIZE * 0.4f - 60).dp), label = "catIconSwap",
             transitionSpec = { fadeIn(tween(if (reduced) 0 else 300, easing = EmphasizedDecelerate)) togetherWith fadeOut(snap()) }) { id ->
-            Sym(id, Modifier.size(120.dp).scale(iconS).alpha(iconA * 0.4f), tint = cs.onPrimaryContainer)
+            Sym(id, Modifier.size(120.dp).scale(iconS).alpha(iconA * 0.4f * presence), tint = cs.onPrimaryContainer)
         }
     }
 }
