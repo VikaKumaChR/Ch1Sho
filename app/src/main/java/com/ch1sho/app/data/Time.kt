@@ -10,7 +10,7 @@ import java.time.temporal.ChronoUnit
  * - 「一天」從起床前兩小時開始（預設起床 07:30 → 05:30；限制在 03:00～12:00），主題色、清單和「你知道吗」都在這時重置；
  *   不用午夜，熬夜後護理才不會被算到隔天。
  * - 日期一律用手機目前的時區換算（和小程式的 Date 一樣）。換時區之後，新的紀錄照新時區算，舊的紀錄不改（README 風險）。
- * - 時間窗口都是小程式的暫定值。
+ * - 每日階段的開放時間從作息算（Rules.kt Stages），不寫死鐘點。
  */
 object T {
     const val DEFAULT_WAKE = "07:30"
@@ -61,13 +61,9 @@ object T {
         val bed = logical(parseHM(p.bed ?: DEFAULT_BED), start)
         if (l >= bed + 60) return "late"
         if (l >= bed - 120) return "night"
-        if (p.wake != null) {
-            val w = logical(parseHM(p.wake), start)
-            if (l >= w - 30 && l < w + 180) return "morning"
-        } else {
-            val c = clockMin(ts)
-            if (c >= 5 * 60 && c < 11 * 60) return "morning" // 沒填起床時間：05:00–10:59
-        }
+        // 沒填起床時間＝預設作息（不寫死鐘點）
+        val w = logical(parseHM(p.wake ?: DEFAULT_WAKE), start)
+        if (l >= w - 30 && l < w + 180) return "morning"
         return "other"
     }
 

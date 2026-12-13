@@ -10,18 +10,25 @@ package com.ch1sho.app.data
 object Stages {
     const val MIN_SEC = 120 // 每次至少兩分鐘（CN-NHC26-1）
     val ALL = listOf("morning", "midday", "bedtime") // 「一天三次」
-    private const val MIDDAY_CLOCK = 11 * 60
-    private const val MORNING_END_MAX_CLOCK = 15 * 60 // 起床晚的人，早上最晚算到 15:00
-    private const val BEDTIME_CLOCK = 18 * 60 // 18:00 起算睡前，到下一個一天的起點
+    /**
+     * 每日階段的開放時間全部從開場填的作息算，不寫死鐘點（README「每日階段與提前開始」）；沒回答作息題＝預設 07:30／23:30。
+     * 用預設作息算出來剛好是小程式的 11:00 和 18:00；Prob09：小程式的睡前固定 18:00、提前固定 3 小時，都沒用到入睡時間。
+     */
+    private const val MIDDAY_AFTER_WAKE_MIN = 210 // 午間：起床後 3.5 小時
+    private const val BEDTIME_BEFORE_BED_MIN = 330 // 睡前：入睡前 5.5 小時，到下一個一天的起點
+
+    /** 提前開始：只有睡前，而且只在睡前開放前這幾分鐘內（＝入睡前 6 小時起）。待確認 30／60／90，確認前用最短的 */
+    const val EARLY_BEDTIME_MIN = 30
     const val LATE_GAP_MIN = 60 // 睡前刷完牙後，至少過 60 分鐘還在用齿守，熬夜後護理才出現
 
-    /** 早上窗口的結束鐘點：預設 11:00；填了起床時間的人，到起床後 3 小時（最晚 15:00） */
-    private fun morningEndClock(p: Profile): Int =
-        if (p.wake == null) MIDDAY_CLOCK else (T.parseHM(p.wake) + 180).coerceIn(MIDDAY_CLOCK, MORNING_END_MAX_CLOCK)
-
+    /** 午間、睡前的開放時間（從一天的起點算起的分鐘；跨午夜也對）。睡前不早於午間 */
     private fun windows(p: Profile): Pair<Int, Int> {
         val start = T.dayStartOf(p.wake)
-        return T.logical(morningEndClock(p), start) to T.logical(BEDTIME_CLOCK, start)
+        val wake = T.logical(T.parseHM(p.wake ?: T.DEFAULT_WAKE), start)
+        val bed = T.logical(T.parseHM(p.bed ?: T.DEFAULT_BED), start)
+        val m = (wake + MIDDAY_AFTER_WAKE_MIN).coerceAtMost(1439)
+        val b = (bed - BEDTIME_BEFORE_BED_MIN).coerceIn(m, 1439)
+        return m to b
     }
 
     private fun logicalAt(ts: Long, p: Profile) = T.logical(T.clockMin(ts), T.dayStartOf(p.wake))
@@ -47,6 +54,10 @@ object Stages {
         }
         return logicalAt(ts, p) >= start
     }
+
+    /** 現在可以提前開始睡前那一次嗎：睡前還沒開放，但在開放前 [EARLY_BEDTIME_MIN] 分鐘內 */
+    fun earlyBedtime(ts: Long, p: Profile): Boolean =
+        !windowStarted("bedtime", ts, p) && windowStarted("bedtime", ts + EARLY_BEDTIME_MIN * 60_000L, p)
 
     fun okBrushes(d: Day?): List<Brush> = d?.brushes.orEmpty().filter { it.ok }
 

@@ -140,7 +140,10 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions) {
     fun stageFor(data: AppData, now: Long): String {
         val st = Records.statusOf(data, Records.today(data, now))
         if (route.again) return if (st.late && !st.lateDone) "late" else "bedtime"
-        if (route.stage == "bedtime" && !st.bedtime) return "bedtime"
+        // 從睡前那一列提前來的：只有在提前範圍內（或睡前已經開放）才算睡前
+        if (route.stage == "bedtime" && !st.bedtime &&
+            (Stages.earlyBedtime(now, data.profile) || Stages.windowStarted("bedtime", now, data.profile))
+        ) return "bedtime"
         return currentStage(st, now, data)
     }
 

@@ -66,9 +66,6 @@ import com.ch1sho.app.ui.Sym
 import com.ch1sho.app.ui.dateWithWeekday
 import kotlinx.coroutines.launch
 
-/** 睡前的時段開始前多久，可以從睡前那張卡提早去計時（小程式第六輪暫定：3 小時，預設 15:00 起） */
-private const val EARLY_BEDTIME_MIN = 180
-
 @androidx.annotation.StringRes
 fun stageLabel(id: String) = when (id) {
     "morning" -> R.string.stage_morning
@@ -114,10 +111,9 @@ private fun stageItems(d: AppData, st: Status, now: Long, cur: String, waitFirst
         var act = ""
         if (state == ToggleableState.Off && id in can) act = "backfill"
         if (state == ToggleableState.Indeterminate) act = if (next == "again") "again" else "water"
-        // 要提前睡（睡前的時段 3 小時內就開始）：點睡前那張卡的核取方塊，直接去計時，刷滿兩分鐘算睡前刷牙
-        if (id == "bedtime" && state == ToggleableState.Off && act.isEmpty() && !waitFirst &&
-            Stages.windowStarted("bedtime", now + EARLY_BEDTIME_MIN * 60_000L, d.profile)
-        ) act = "early"
+        // 提前開始只有睡前，而且只在睡前開放前 30 分鐘內（照入睡時間算，README「每日階段與提前開始」）：
+        // 點睡前那一列直接去計時，刷滿兩分鐘算睡前刷牙。更早的時候停用，「开始刷」也不出現
+        if (id == "bedtime" && state == ToggleableState.Off && act.isEmpty() && !waitFirst && Stages.earlyBedtime(now, d.profile)) act = "early"
         StageItem(
             id = id,
             state = state,
