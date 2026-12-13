@@ -2,6 +2,8 @@
 
 package com.ch1sho.app.ui.screens
 
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import com.ch1sho.app.ui.BrushHaptics
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -268,6 +270,8 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
     val zones = stringArrayResource(R.array.zones)
     val cs = MaterialTheme.colorScheme
     // 計時頁是任務中的頁面，不放一週進度的水波（README「水波的使用範圍」）
+    // 外層的 Scaffold 是透明的，沒給內容色（預設黑色）；睡前的深色版要明確用 onSurface，不然沒指定顏色的字（你知道吗）會是黑字
+    CompositionLocalProvider(LocalContentColor provides cs.onSurface) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             TopAppBar(
@@ -363,6 +367,7 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
                 }
             }
         }
+    }
     }
 
     if (showRecall) {
