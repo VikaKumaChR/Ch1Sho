@@ -157,8 +157,8 @@
     <!-- 平台：原文「换手机或删除小程序后…」 -->
     <string name="me_data_note">换手机或卸载齿守后，本机的记录不会跟着走。</string>
     <string name="me_delete">初始化并删除所有数据</string>
-    <!-- 平台：原文「齿守 Phase 01 · …」 -->
-    <string name="me_footer">齿守 Phase 02 · 帮你养成习惯，不提供诊断</string>
+    <!-- 平台：原文「齿守 Phase 01 · …」；體驗版公開後拿掉內部代號（2026-12-14，你的決定） -->
+    <string name="me_footer">齿守 · 帮你养成习惯，不提供诊断</string>
     <string name="delete_title">初始化并删除所有数据？</string>
     <!-- 平台：原文多一句「开通了提醒的话，也会删除云端的提醒时间」，「作息与提醒设置」改成「作息设置」（Android 没有提醒设置） -->
     <string name="delete_body">会删除这台手机上的打卡记录、每晚记录、甜饮甜食记录、护牙小测答案、作息设置和卡册。删除后不能恢复，之后从开场重新开始。</string>
