@@ -89,6 +89,7 @@ import com.ch1sho.app.ui.CheckMorph
 import com.ch1sho.app.ui.CheckMorphCanvas
 import com.ch1sho.app.ui.Gap
 import com.ch1sho.app.ui.HomeRoute
+import com.ch1sho.app.ui.OobeRoute
 import com.ch1sho.app.ui.LocalSnackbar
 import com.ch1sho.app.ui.RecallSheet
 import com.ch1sho.app.ui.Sym
@@ -121,6 +122,7 @@ private const val ACTIVE_MIN_ALPHA = 0.7f
 /** MD3 extra-long4 = 1000ms：給不需要使用者操作的環境動效（ambient transitions） */
 private const val PULSE_HALF_MS = 1000
 private const val ZONE_MS = 30_000L // 每 30 秒換一區
+private const val COUNTDOWN = 3 // 點刷牙提醒進來，「准备好牙刷」倒數幾秒後自動開始（小程式一樣）
 private const val SENTENCE_FADE_MS = 300f // 每句淡入的時間（MD3 expressive slow effects 約 300ms，m3.material.io/styles/motion/overview/specs）
 private const val SHEET_AFTER_MS = 1000L // 刷滿後先看到勾落定、星星在閃，再問只喝白開水（小程式第九輪）
 
@@ -134,7 +136,8 @@ private data class Dyk(val question: String, val prev: String, val chars: String
  * - 計時器下方逐字揭示「你知道吗」這一輪要解鎖的那一段；滿兩分鐘才算解鎖；提前結束時，已經浮現的字留著、但不算解鎖。
  * - stage＝bedtime：要提前睡的人從睡前那張卡進來，這一次刷滿兩分鐘就算睡前刷牙；again：刷完又吃了，再刷一次（算睡前或熬夜後護理）。
  * - 刷滿兩分鐘：環變形成勾＋星星閃兩下；睡前刷完的「只喝白開水？」晚 1 秒出來。
- * - 和小程式的差別：不放「明天這個時間提醒我」（Android 的提醒待確認）。
+ * - from＝reminder（點刷牙提醒的通知）：「准备好牙刷」倒數 3 秒後自動開始（小程式一樣）；早上要先補問昨晚的話，答完才倒數。
+ * - 和小程式的差別：不放「明天這個時間提醒我」：Android 的提醒每天都會發，不用續（docs/DEVELOPMENT.md「刷牙提醒」）。
  */
 @Composable
 fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean) -> Unit = {}) {
@@ -188,7 +191,9 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
     }
 
     // ---------- 計時 ----------
-    var phase by rememberSaveable { mutableStateOf("ready") } // ready / running / paused / done
+    var phase by rememberSaveable { mutableStateOf("ready") } // ready / countdown / running / paused / done
+    var countdown by rememberSaveable { mutableIntStateOf(COUNTDOWN) }
+    var autoStarted by rememberSaveable { mutableStateOf(false) } // 從提醒進來的倒數只自動開始一次
     var accum by rememberSaveable { mutableLongStateOf(0L) }
     var since by rememberSaveable { mutableLongStateOf(0L) }
     var resultOk by rememberSaveable { mutableStateOf(false) }
@@ -229,9 +234,31 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
         val forced = if (route.again) stageFor(d, at) else if (route.stage == "bedtime" && stage == "bedtime") "bedtime" else null
         val sec = (ms / 1000).toInt()
         val (next, r) = Records.addBrush(d, at, sec, stage = forced)
-        app.update { Records.addBrush(it, at, sec, stage = forced).first }
+        app.update { s ->
+            val n = Records.addBrush(s, at, sec, stage = forced).first
+            // 開場結束後還沒刷過、從提醒進來刷滿了：「第一次刷牙」也算完成（從首頁的卡進來的走 finishOobe）
+            if (r.ok && !fromOobe && n.oobe.waitFirstBrush && !n.oobe.done) n.copy(oobe = n.oobe.copy(done = true, waitFirstBrush = false, node = "DONE")) else n
+        }
         if (ms >= TOTAL_MS) haptics.done()
         showResult(r, next)
+    }
+
+    // 從提醒進來：不用先補問昨晚的話，「准备好牙刷」倒數 3 秒後自動開始
+    LaunchedEffect(showRecall) {
+        if (route.from == "reminder" && !autoStarted && !showRecall && phase == "ready") {
+            autoStarted = true
+            countdown = COUNTDOWN
+            phase = "countdown"
+        }
+    }
+    LaunchedEffect(phase) {
+        if (phase != "countdown") return@LaunchedEffect
+        while (countdown > 0) {
+            delay(1000)
+            countdown -= 1
+        }
+        since = SystemClock.elapsedRealtime()
+        phase = "running"
     }
 
     LaunchedEffect(phase) {
@@ -260,10 +287,18 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
         if (!app.nav.popBackStack()) app.nav.navigate(HomeRoute)
     }
 
-    // 從開場來的：刷完或先不刷，都直接結束開場（小程式會先問每天提醒；Android 的提醒待確認）
+    // 從開場來的：刷完或先不刷，都先問每天提醒（N9，和小程式一樣），再結束開場。
+    // 從首頁「第一次刷牙」來的（開場已經走完、問過提醒了）：直接結束
     fun finishOobe() {
-        app.update { s -> Records.ensureStart(s, System.currentTimeMillis()).let { it.copy(oobe = it.oobe.copy(done = true, waitFirstBrush = false, node = "DONE")) } }
-        app.nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
+        val inOobe = !d.oobe.waitFirstBrush && !d.oobe.done
+        app.update { s ->
+            Records.ensureStart(s, System.currentTimeMillis()).let {
+                if (inOobe) it.copy(oobe = it.oobe.copy(node = "N9", afterBrush = true))
+                else it.copy(oobe = it.oobe.copy(done = true, waitFirstBrush = false, node = "DONE"))
+            }
+        }
+        if (inOobe) app.nav.navigate(OobeRoute(node = "N9")) { popUpTo(0) { inclusive = true } }
+        else app.nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
     }
 
     val progress = elapsed.toFloat() / TOTAL_MS
@@ -303,11 +338,11 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
                             wavelength = RING_WAVELENGTH,
                             waveSpeed = WavyProgressIndicatorDefaults.CircularWavelength, // 線速度維持官方預設的 15dp/s，波長拉長後一個波要走約 5.5 秒
                         )
-                        // 中間的時間：膠囊（MD3 full 圓角），不屬於任何象限，畫在象限上面，不會被高亮蓋到
+                        // 中間的時間：膠囊（MD3 full 圓角），不屬於任何象限，畫在象限上面，不會被高亮蓋到；倒數時是倒數的秒數
                         Surface(shape = CircleShape, color = cs.surfaceContainerHigh) {
                             val left = ((TOTAL_MS - elapsed + 999) / 1000).coerceAtLeast(0)
                             Text(
-                                "%d:%02d".format(left / 60, left % 60),
+                                if (phase == "countdown") "$countdown" else "%d:%02d".format(left / 60, left % 60),
                                 Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.displayMedium,
                             )
@@ -316,7 +351,10 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
                 }
                 Gap(16.dp)
                 // 換區的文字移到計時環下面（不壓在象限上）；和象限高亮講同一件事，要不要只留給讀屏見 docs/DEVELOPMENT.md 待確認
-                if (phase == "running" || phase == "paused") {
+                if (phase == "countdown") {
+                    Text(stringResource(R.string.brush_get_ready), style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant)
+                    Gap(16.dp)
+                } else if (phase == "running" || phase == "paused") {
                     // 第一區「先刷右上」（一開始沒有東西可以換），之後「换到…」
                     Text(
                         if (zone == 0) stringResource(R.string.zone_first, zones[0]) else stringResource(R.string.zone_to, zones[zone]),
@@ -332,7 +370,7 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
                     Text(stringResource(R.string.brush_early_note), style = MaterialTheme.typography.bodyLarge)
                     Gap(16.dp)
                 }
-                if (dykFull != null && !backfilled && phase != "ready") DykBlock(dykFull, elapsed, phase == "done" && !resultOk, phase == "done" && resultOk, keptChars, reduced)
+                if (dykFull != null && !backfilled && phase != "ready" && phase != "countdown") DykBlock(dykFull, elapsed, phase == "done" && !resultOk, phase == "done" && resultOk, keptChars, reduced)
 
                 Spacer(Modifier.weight(1f))
                 Column(Modifier.fillMaxWidth().padding(top = 32.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -345,6 +383,7 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
                             if (canBackfill) BlockText(stringResource(R.string.btn_already)) { showBackfill = true }
                             if (fromOobe) BlockText(stringResource(R.string.btn_later_continue), ::finishOobe)
                         }
+                        "countdown" -> {} // 倒數時沒有按鈕（小程式一樣）；要離開按返回
                         "running" -> {
                             BlockTonal(stringResource(R.string.btn_pause)) {
                                 accum = elapsedNow()

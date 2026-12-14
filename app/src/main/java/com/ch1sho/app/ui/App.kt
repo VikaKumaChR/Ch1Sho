@@ -30,6 +30,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,11 +76,14 @@ import kotlinx.serialization.Serializable
 @Serializable object CardsRoute
 @Serializable object ReviewRoute
 
-/** from：home／oobe（開場裡、或首頁「第一次刷牙」）；stage＝bedtime：要提前睡的人從睡前那張卡進來；again：刷完又吃了，再刷一次 */
+/**
+ * from：home／oobe（開場裡、或首頁「第一次刷牙」）／reminder（點刷牙提醒的通知：倒數 3 秒自動開始）；
+ * stage＝bedtime：要提前睡的人從睡前那張卡（或睡前的提醒）進來；again：刷完又吃了，再刷一次
+ */
 @Serializable data class BrushRoute(val from: String = "home", val stage: String = "", val again: Boolean = false)
 
-/** adjust：從「我的 → 调整牙齿卫生状况」進來，只改小測答案 */
-@Serializable data class OobeRoute(val adjust: Boolean = false)
+/** adjust：從「我的 → 调整牙齿卫生状况」進來，只改小測答案；node：直接到哪一步（計時頁回到開場問提醒＝N9；資料還沒寫完也不會走錯步） */
+@Serializable data class OobeRoute(val adjust: Boolean = false, val node: String = "")
 
 /** 只讓畫面拿到資料和改資料的方法（規則在 data/ 的純函式） */
 class AppActions(val vm: AppViewModel, val nav: NavHostController) {
@@ -112,6 +116,19 @@ fun Ch1ShoRoot(vm: AppViewModel) {
         else -> -1
     }
     val actions = remember(nav) { AppActions(vm, nav) }
+
+    // 點了刷牙提醒的通知：直接打開計時頁（開場還沒走完就不開；docs/DEVELOPMENT.md「刷牙提醒」）
+    val openBrush by vm.openBrush.collectAsStateWithLifecycle()
+    LaunchedEffect(openBrush) {
+        val slot = openBrush ?: return@LaunchedEffect
+        vm.openBrush.value = null
+        val ready = vm.data.value?.oobe?.let { it.done || it.waitFirstBrush } == true
+        if (!ready || nav.currentBackStackEntry?.destination?.hasRoute<OobeRoute>() == true) return@LaunchedEffect
+        nav.navigate(BrushRoute(from = "reminder", stage = if (slot == "bedtime") "bedtime" else "")) {
+            popUpTo<HomeRoute>()
+            launchSingleTop = true
+        }
+    }
     val snackbar = remember { SnackbarHostState() }
     var navHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -167,7 +184,10 @@ fun Ch1ShoRoot(vm: AppViewModel) {
                         composable<BrushRoute> { e -> BrushScreen(d, e.toRoute(), actions) { brushDark = it } }
                         composable<CardsRoute> { CardsScreen(d, now, actions) }
                         composable<ReviewRoute> { ReviewScreen(d, now, actions) }
-                        composable<OobeRoute> { e -> OobeScreen(d, e.toRoute<OobeRoute>().adjust, actions) { oobeScheme = it } }
+                        composable<OobeRoute> { e ->
+                            val r = e.toRoute<OobeRoute>()
+                            OobeScreen(d, r.adjust, actions, start = r.node) { oobeScheme = it }
+                        }
                     }
                 }
             }

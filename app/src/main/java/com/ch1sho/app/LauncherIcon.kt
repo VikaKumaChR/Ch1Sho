@@ -27,14 +27,20 @@ object LauncherIcon {
     private fun component(context: Context, s: Stage) =
         ComponentName(context.packageName, MainActivity::class.java.name.substringBeforeLast('.') + "." + s.alias)
 
+    private fun isOn(context: Context, s: Stage) = when (context.packageManager.getComponentEnabledSetting(component(context, s))) {
+        PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> s == Stage.DEFAULT
+        else -> false
+    }
+
+    /** 現在桌面上的那個入口（點提醒通知用它打開，和從桌面打開的是同一個，不會疊出第二個齿守） */
+    fun current(context: Context): ComponentName =
+        component(context, Stage.entries.firstOrNull { isOn(context, it) } ?: Stage.DEFAULT)
+
     fun sync(context: Context, days: Int) {
         val target = stageFor(days)
         val pm = context.packageManager
-        fun isOn(s: Stage) = when (pm.getComponentEnabledSetting(component(context, s))) {
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> s == Stage.DEFAULT
-            else -> false
-        }
+        fun isOn(s: Stage) = isOn(context, s)
         if (Stage.entries.all { isOn(it) == (it == target) }) return
         // 先開新的、再關舊的：任何時候桌面上都至少有一個入口
         val on = if (target == Stage.DEFAULT) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else PackageManager.COMPONENT_ENABLED_STATE_ENABLED

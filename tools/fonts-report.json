@@ -5,15 +5,15 @@
  "weights": {
   "400": {
    "file": "tk_wenkai_regular.ttf",
-   "bytes": 299916,
-   "glyphs": 883
+   "bytes": 301416,
+   "glyphs": 886
   },
   "500": {
    "file": "tk_wenkai_medium.ttf",
-   "bytes": 295996,
-   "glyphs": 883
+   "bytes": 297504,
+   "glyphs": 886
   }
  },
- "chars": 681,
+ "chars": 684,
  "missing": ""
 }

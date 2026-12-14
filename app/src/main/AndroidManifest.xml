@@ -2,8 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 刷牙計時換區、刷滿時震動（一般權限，不跳授權；docs/DEVELOPMENT.md「刷牙計時 → 震動」）。齿守沒有其他權限，也沒有 INTERNET -->
+    <!-- 刷牙計時換區、刷滿時震動（一般權限，不跳授權；docs/DEVELOPMENT.md「刷牙計時 → 震動」）。齿守沒有 INTERNET -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 刷牙提醒（docs/DEVELOPMENT.md「刷牙提醒」）：通知（Android 13 起要使用者允許，只在要開提醒時問）、
+         開機後重排（重開機會清掉鬧鐘）、精確鬧鐘（不主動要；系統允許才用，不允許就用一般鬧鐘） -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:name=".Ch1ShoApp"
@@ -15,9 +20,24 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Ch1Sho">
+        <!-- singleTop：點提醒通知時（打開的是桌面上那個入口），已經開著的齿守直接收到（onNewIntent），不再疊一個新的 -->
         <activity
             android:name=".MainActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <!-- 刷牙提醒：到點發通知；重開機、改時間或時區、App 更新、精確鬧鐘權限改變時重排（Reminders.kt）。只收系統和自己的廣播 -->
+        <receiver
+            android:name=".ReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- 桌面圖示：四個入口同一時間只開一個，跟著連續記錄的天數換（LauncherIcon.kt；圖示由 tools/gen_icon.py 產生） -->
         <!-- 預設：根植於大地 -->

@@ -1,5 +1,6 @@
 package com.ch1sho.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,7 +16,19 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) fromReminder(intent)
         setContent { Ch1ShoRoot(vm) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        fromReminder(intent)
+    }
+
+    /** 點了刷牙提醒的通知：交給畫面打開計時頁（Reminders.kt） */
+    private fun fromReminder(intent: Intent?) {
+        intent?.getStringExtra(Reminders.EXTRA_SLOT)?.let { vm.openBrush.value = it }
     }
 
     /** 離開齿守（回到桌面、切到別的 App）時，照連續記錄的天數換桌面圖示；旋轉螢幕不算離開 */

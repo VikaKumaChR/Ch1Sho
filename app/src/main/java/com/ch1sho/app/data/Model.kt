@@ -40,7 +40,16 @@ data class Profile(
     val bed: String? = null,
     /** N2 的同意（問卷用途＋已滿 14 歲） */
     val consent: Consent? = null,
+    /** 刷牙提醒開不開（開場 N9 或「我的 → 提醒」；null＝還沒問過）。時間照作息算（T.suggestedTimes），不另外存 */
+    val remind: Remind? = null,
 )
+
+/** 早上、睡前提醒各一個開關（docs/DEVELOPMENT.md「刷牙提醒」） */
+@Serializable
+data class Remind(val morning: Boolean = false, val bedtime: Boolean = false) {
+    fun on(slot: String) = if (slot == "bedtime") bedtime else morning
+    fun with(slot: String, v: Boolean) = if (slot == "bedtime") copy(bedtime = v) else copy(morning = v)
+}
 
 @Serializable
 data class Consent(val questionnaire: Boolean, val age14: Boolean, val at: Long)
@@ -97,6 +106,8 @@ data class OobeState(
     val waitFirstBrush: Boolean = false,
     /** 抽到的開場版本 a／b（回到開場還是同一個） */
     val opening: String? = null,
+    /** 從開場裡的計時頁來到 N9（刷完或「稍后再刷，先继续」）：N9 結束後開場就完成，不用再等第一次刷牙 */
+    val afterBrush: Boolean = false,
     /** 開場金句的打字效果播過了（只播一次；docs/DEVELOPMENT.md「文字動效與自稱」）。不是個人資料，只是開場進度 */
     val openingTyped: Boolean = false,
 )

@@ -54,8 +54,8 @@ class Repo(private val context: Context) {
     suspend fun update(f: (AppData) -> AppData): AppData = store.updateData(f)
 
     /**
-     * 初始化並刪除所有資料：DataStore 換回空白預設值，清掉 files／cache 裡的其他檔案，取消所有通知。
-     * （齿守目前沒有排程任何通知；取消是保險，之後加了提醒也會一起清掉。）
+     * 初始化並刪除所有資料：DataStore 換回空白預設值，清掉 files／cache 裡的其他檔案，收掉所有通知。
+     * 已排的提醒由 AppViewModel.deleteAll 先取消（Reminders.cancelAll）。
      */
     suspend fun deleteAll() {
         store.updateData { AppData() }

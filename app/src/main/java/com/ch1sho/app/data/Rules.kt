@@ -55,6 +55,13 @@ object Stages {
         return logicalAt(ts, p) >= start
     }
 
+    /** 這個階段的窗口還剩幾分鐘（早上到午間開始、睡前到下一個一天的起點）；用在提醒通知自動收掉的時間 */
+    fun minutesLeft(stage: String, ts: Long, p: Profile): Int {
+        val (m, _) = windows(p)
+        val end = if (stage == "morning") m else 1440
+        return (end - logicalAt(ts, p)).coerceAtLeast(0)
+    }
+
     /** 現在可以提前開始睡前那一次嗎：睡前還沒開放，但在開放前 [EARLY_BEDTIME_MIN] 分鐘內 */
     fun earlyBedtime(ts: Long, p: Profile): Boolean =
         !windowStarted("bedtime", ts, p) && windowStarted("bedtime", ts + EARLY_BEDTIME_MIN * 60_000L, p)

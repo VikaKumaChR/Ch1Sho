@@ -64,7 +64,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.core.content.ContextCompat
+import com.ch1sho.app.data.Remind
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -153,9 +161,9 @@ import kotlinx.coroutines.launch
  * - 右下角半透明的類別圖示（每一類一個形狀，docs/DEVELOPMENT.md「類別圖示」）在選了答案時變形成「下一步」按鈕，取消選擇再變回來（M3 Expressive shape morph：
  *   androidx.graphics.shapes.Morph）。
  * - 步驟之間用 MD3 forward／backward 轉場（舊的一步往左淡出，新的一步從右邊滑進來）。
- * Android 沒有 N7／N9（微信訂閱提醒），見 data/Oobe.kt。
+ * 小程式的 N7（設定提醒時間）和 N9（每天提醒）在 Android 合成一步 N9（提醒時間照作息算），見 data/Oobe.kt、docs/DEVELOPMENT.md「刷牙提醒」。
  */
-private val NODES = setOf("N0", "N1", "N1K", "N2", "N3", "N4R", "N5", "N6")
+private val NODES = setOf("N0", "N1", "N1K", "N2", "N3", "N4R", "N5", "N6", "N9")
 private val BRUSH_PERIODS = setOf("morning", "night", "late")
 
 // MD3 easing tokens（m3.material.io/styles/motion/easing-and-duration/tokens-specs）：轉場照小程式用 duration＋easing
@@ -184,14 +192,14 @@ private val AnswersSaver = Saver<Map<String, Int>, String>(
 )
 
 @Composable
-fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorScheme?) -> Unit) {
+fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, start: String = "", onScheme: (ColorScheme?) -> Unit) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     val reduced = LocalReducedMotion.current
 
     var node by rememberSaveable {
-        mutableStateOf(if (adjust) "N3" else d.oobe.node.takeIf { it in NODES } ?: "N0")
+        mutableStateOf(if (adjust) "N3" else start.takeIf { it in NODES } ?: d.oobe.node.takeIf { it in NODES } ?: "N0")
     }
     var qIndex by rememberSaveable { mutableIntStateOf(if (adjust) 0 else d.oobe.qIndex) }
     var answers by rememberSaveable(stateSaver = AnswersSaver) {
@@ -238,6 +246,31 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
         app.nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
     }
 
+    // N9 結束：存下提醒開不開；從計時頁來的（[OobeState.afterBrush]）開場就完成，其他的回首頁等第一次刷牙
+    fun endN9(remind: Remind) {
+        val now = System.currentTimeMillis()
+        app.update { s ->
+            val next = Records.ensureStart(s, now)
+            next.copy(
+                profile = next.profile.copy(remind = remind),
+                oobe = if (next.oobe.afterBrush) next.oobe.copy(done = true, waitFirstBrush = false, node = "DONE", afterBrush = false)
+                else next.oobe.copy(waitFirstBrush = true, node = Oobe.EXIT_WAIT),
+            )
+        }
+        app.nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
+    }
+
+    // 「好，每天提醒我」：Android 13 起先跳系統的通知權限（在情境裡問；拒絕了提醒就是關的）
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        endN9(if (ok) Remind(morning = true, bedtime = true) else Remind())
+    }
+    fun remindYes() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else endN9(Remind(morning = true, bedtime = true))
+    }
+
     // 跳過不用問的題（例如幾乎不喝甜飲，就不問怎麼喝）
     fun nextIndex(i: Int, a: Map<String, Int>): Int {
         var k = i
@@ -263,11 +296,8 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                 dockDone = marksOn
                 stepCardBottom = -1f
             }
-            if (n == "N6" && T.period(System.currentTimeMillis(), d.profile) !in BRUSH_PERIODS) {
-                finish(waitFirst = true) // 現在不是刷牙時間：結束開場，首頁顯示「第一次刷牙」
-                return
-            }
-            node = n
+            // 現在不是刷牙時間（N5 之後過了時段）：不問現在刷不刷，直接問每天提醒（N9），之後首頁顯示「第一次刷牙」
+            node = if (n == "N6" && T.period(System.currentTimeMillis(), d.profile) !in BRUSH_PERIODS) "N9" else n
             qIndex = 0
         }
         selected = -1
@@ -466,7 +496,12 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                     "N6" -> ({
                         MButton(stringResource(R.string.n6_brush), true, { advance("brush") })
                         Gap(8.dp)
-                        TextButton({ advance("later") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.btn_later_continue)) }
+                        TextButton({ advance("later") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.n6_remind)) }
+                    })
+                    "N9" -> ({
+                        MButton(stringResource(R.string.n9_yes), true, ::remindYes)
+                        Gap(8.dp)
+                        TextButton({ endN9(Remind()) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.n9_no)) }
                     })
                     else -> ({})
                 }
@@ -504,6 +539,7 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
                                 Gap(12.dp)
                                 Text(stringResource(if (late) R.string.n6_late_body else R.string.n6_body), style = MaterialTheme.typography.bodyLarge)
                             }
+                            "N9" -> StepRemind(T.suggestedTimes(d.profile))
                         }
                     }
                     Column(Modifier.padding(top = 16.dp, bottom = 16.dp), content = actions)
@@ -521,6 +557,28 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
             },
             onDismiss = { picking = null },
         )
+    }
+}
+
+/**
+ * N9「要我作为你的齿守，每天提醒你吗？」（小程式 N7＋N9；docs/DEVELOPMENT.md「刷牙提醒」）：
+ * 下面列出兩個提醒時間（照作息算：起床後 15 分鐘、入睡前 30 分鐘），標籤用「我的 → 提醒」同一組字。
+ */
+@Composable
+private fun StepRemind(times: Pair<String, String>) {
+    val clear = ListItemDefaults.colors(containerColor = Color.Transparent)
+    Headline(stringResource(R.string.n9_title), top = 32)
+    Gap(12.dp)
+    Text(stringResource(R.string.n9_body), style = MaterialTheme.typography.bodyLarge)
+    Gap(16.dp)
+    Card(Modifier.fillMaxWidth()) {
+        listOf(R.string.remind_morning to times.first, R.string.remind_bedtime to times.second).forEachIndexed { i, (label, time) ->
+            if (i > 0) HorizontalDivider()
+            ListItem(
+                trailingContent = { Text(time, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) },
+                colors = clear,
+            ) { Text(stringResource(label)) }
+        }
     }
 }
 

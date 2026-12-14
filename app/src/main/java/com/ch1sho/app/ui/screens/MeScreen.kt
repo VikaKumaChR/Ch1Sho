@@ -9,7 +9,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.SystemClock
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.ch1sho.app.Reminders
+import com.ch1sho.app.data.Remind
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -47,8 +65,10 @@ import com.ch1sho.app.ui.Sym
 import com.ch1sho.app.ui.TimeDialog
 
 /**
- * 我的（小程式 pages/me）：卡冊入口、作息、2 週回顧、調整牙齒衛生狀況、資料（初始化並刪除所有資料）。
- * 不放背景水波（小程式第四輪）。小程式的「提醒」一節在 Android 沒有對應（待確認），不放。
+ * 我的（小程式 pages/me）：卡冊入口、提醒、作息、2 週回顧、調整牙齒衛生狀況、資料（初始化並刪除所有資料）。
+ * 不放背景水波（小程式第四輪）。
+ * 提醒（docs/DEVELOPMENT.md「刷牙提醒」）：早上、睡前各一個開關，時間照作息算，不能另外設（小程式的時間 picker 不搬）。
+ * 系統不讓發通知時開關顯示關；打開時 Android 13 起先跳系統的通知權限，系統不再跳出（之前拒絕過）就帶到系統的通知設定。
  */
 @Composable
 fun MeScreen(d: AppData, now: Long, app: AppActions) {
@@ -57,7 +77,48 @@ fun MeScreen(d: AppData, now: Long, app: AppActions) {
     val bed = d.profile.bed ?: T.DEFAULT_BED
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    val clear = ListItemDefaults.colors(containerColor = Color.Transparent)
+    val clear = ListItemDefaults.colors(containerColor = Color.Transparent, selectedContainerColor = Color.Transparent)
+    val context = LocalContext.current
+    val remind = d.profile.remind ?: Remind()
+    // 系統允不允許發通知：回到這一頁時重新看（可能剛從系統設定回來）
+    var allowed by remember { mutableStateOf(Reminders.notificationsAllowed(context)) }
+    LifecycleResumeEffect(Unit) {
+        allowed = Reminders.notificationsAllowed(context)
+        onPauseOrDispose { }
+    }
+    var asking by remember { mutableStateOf<String?>(null) }
+    var askedAt by remember { mutableLongStateOf(0L) }
+    fun setRemind(slot: String, on: Boolean) =
+        app.update { it.copy(profile = it.profile.copy(remind = (it.profile.remind ?: Remind()).with(slot, on))) }
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val slot = asking ?: return@rememberLauncherForActivityResult
+        asking = null
+        allowed = Reminders.notificationsAllowed(context)
+        when {
+            ok -> setRemind(slot, true)
+            // 系統沒有跳出詢問就回來了（之前拒絕過，系統不再問）：帶到系統的通知設定
+            SystemClock.elapsedRealtime() - askedAt < NO_DIALOG_MS -> {
+                setRemind(slot, true)
+                openNotificationSettings(context)
+            }
+        }
+    }
+    fun toggle(slot: String, on: Boolean) {
+        when {
+            !on -> setRemind(slot, false)
+            allowed -> setRemind(slot, true)
+            Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED -> {
+                asking = slot
+                askedAt = SystemClock.elapsedRealtime()
+                askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            else -> { // 使用者在系統設定把齿守的通知關了
+                setRemind(slot, true)
+                openNotificationSettings(context)
+            }
+        }
+    }
 
     @Composable
     fun NavRow(title: String, sub: String?, onClick: () -> Unit) = ListItem(
@@ -92,12 +153,36 @@ fun MeScreen(d: AppData, now: Long, app: AppActions) {
             }
 
             Column {
+                SectionHeader(stringResource(R.string.me_remind))
+                Card(Modifier.fillMaxWidth()) {
+                    Reminders.SLOTS.forEachIndexed { i, slot ->
+                        if (i > 0) HorizontalDivider()
+                        val on = remind.on(slot) && allowed
+                        // MD3 可切換的清單項目：整列都能點，開關只顯示狀態
+                        ListItem(
+                            checked = on,
+                            onCheckedChange = { toggle(slot, it) },
+                            supportingContent = { Text(Reminders.time(d, slot)) },
+                            trailingContent = { Switch(on, onCheckedChange = null) },
+                            colors = clear,
+                        ) { Text(stringResource(if (slot == "bedtime") R.string.remind_bedtime else R.string.remind_morning)) }
+                    }
+                }
+            }
+
+            Column {
                 SectionHeader(stringResource(R.string.me_rhythm))
                 Card(Modifier.fillMaxWidth()) {
                     TimeRow(stringResource(R.string.wake), wake, "wake")
                     HorizontalDivider()
                     TimeRow(stringResource(R.string.bed), bed, "bed")
                 }
+                Text(
+                    stringResource(R.string.me_rhythm_note),
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                )
             }
 
             Card(Modifier.fillMaxWidth()) {
@@ -158,4 +243,17 @@ fun MeScreen(d: AppData, now: Long, app: AppActions) {
             dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.delete_cancel)) } },
         )
     }
+}
+
+/** 申請通知權限時，系統沒跳出詢問就直接回來的時間（之前拒絕過，系統不再問） */
+private const val NO_DIALOG_MS = 500L
+
+/** 系統設定裡齿守的通知頁（Android 8 以下沒有這一頁，改開 App 資訊） */
+private fun openNotificationSettings(context: Context) {
+    val intent = if (Build.VERSION.SDK_INT >= 26) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+    }
+    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
