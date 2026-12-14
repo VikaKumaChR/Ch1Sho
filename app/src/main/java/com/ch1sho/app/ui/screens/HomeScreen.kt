@@ -111,7 +111,7 @@ private fun stageItems(d: AppData, st: Status, now: Long, cur: String, waitFirst
         var act = ""
         if (state == ToggleableState.Off && id in can) act = "backfill"
         if (state == ToggleableState.Indeterminate) act = if (next == "again") "again" else "water"
-        // 提前開始只有睡前，而且只在睡前開放前 30 分鐘內（照入睡時間算，README「每日階段與提前開始」）：
+        // 提前開始只有睡前，而且只在睡前開放前 30 分鐘內（照入睡時間算，docs/DEVELOPMENT.md「每日階段與提前開始」）：
         // 點睡前那一列直接去計時，刷滿兩分鐘算睡前刷牙。更早的時候停用，「开始刷」也不出現
         if (id == "bedtime" && state == ToggleableState.Off && act.isEmpty() && !waitFirst && Stages.earlyBedtime(now, d.profile)) act = "early"
         StageItem(
@@ -125,7 +125,7 @@ private fun stageItems(d: AppData, st: Status, now: Long, cur: String, waitFirst
 }
 
 /**
- * 今天（小程式 pages/home）。層級（README「首頁層級」）：
+ * 今天（小程式 pages/home）。層級（docs/DEVELOPMENT.md「首頁層級」）：
  * - 第一層 hero：第一次刷牙（只在還沒完成第一次計時刷牙時出現）。
  * - 第二層：區段「刷牙」（分段清單：左邊核取方塊，點沒勾的＝補記；「开始刷」只在現在這個時段那一列）、區段「甜饮和甜食」。
  * - 背景水波＝這一週的進度（畫在 App.kt，只有這一頁水面會動）。

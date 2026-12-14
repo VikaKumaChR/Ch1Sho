@@ -150,7 +150,7 @@ import kotlinx.coroutines.launch
  * 開場（小程式 pages/oobe）：一個畫面一步，中途離開，下次從同一步繼續。adjust＝從「我的 → 调整牙齿卫生状况」進來，只改小測。
  * - 顏色：N0～N2 中性灰；小測和結果跟著評估（每答完一題才變一次，選「不想回答」不變）；之後換回首頁的起點顏色。
  * - 小測一題一頁，答案是 MD3 Expressive 的分段清單＋單選按鈕，「不想回答」是最後一個選項；題目不預先選好。
- * - 右下角半透明的類別圖示（每一類一個形狀，README「類別圖示」）在選了答案時變形成「下一步」按鈕，取消選擇再變回來（M3 Expressive shape morph：
+ * - 右下角半透明的類別圖示（每一類一個形狀，docs/DEVELOPMENT.md「類別圖示」）在選了答案時變形成「下一步」按鈕，取消選擇再變回來（M3 Expressive shape morph：
  *   androidx.graphics.shapes.Morph）。
  * - 步驟之間用 MD3 forward／backward 轉場（舊的一步往左淡出，新的一步從右邊滑進來）。
  * Android 沒有 N7／N9（微信訂閱提醒），見 data/Oobe.kt。
@@ -209,7 +209,7 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
     var stepCardBottom by remember { mutableFloatStateOf(-1f) }
     // 開場的兩個版本隨機抽一個，存在開場進度裡（中途離開再回來還是同一個）
     val opening = remember { Openings.byId(d.oobe.opening) ?: Openings.pick() }
-    // 開場金句的打字效果只播一次（README「文字動效與自稱」）：播完記在開場進度裡；關閉動畫時不播
+    // 開場金句的打字效果只播一次（docs/DEVELOPMENT.md「文字動效與自稱」）：播完記在開場進度裡；關閉動畫時不播
     val typeOpening = remember { !adjust && !d.oobe.openingTyped && !reduced }
     var openingReady by rememberSaveable { mutableStateOf(!typeOpening) }
     var openingButton by remember { mutableStateOf(openingReady) }
@@ -318,7 +318,7 @@ fun OobeScreen(d: AppData, adjust: Boolean, app: AppActions, onScheme: (ColorSch
     val question = if (node == "N3") Assessment.byId(Assessment.FLOW[qIndex.coerceIn(0, Assessment.FLOW.size - 1)]) else null
     val isTimes = question?.id == Assessment.TIMES.id
     val result = if (node == "N4R") Assessment.evaluate(answers) else null
-    // 背景的類別圖示只在小測出現（每一類一個形狀，README「類別圖示」）；結果頁的圖示在卡片右下角（Prob06-2）。
+    // 背景的類別圖示只在小測出現（每一類一個形狀，docs/DEVELOPMENT.md「類別圖示」）；結果頁的圖示在卡片右下角（Prob06-2）。
     // 離開小測時整組跟著淡出，所以記住最後一組
     val lastMark = remember { arrayOf<Any>(Assessment.catIcon("sugar"), quizShape("sugar")) }
     if (question != null) {
@@ -552,7 +552,7 @@ private const val CROWN_SINK = 0.44f
 private const val RIDGE_SINK = 0.25f
 
 /**
- * 品牌圖（README「品牌圖跟著文字動」）：預設桌面圖示的四個圖層原樣疊起來（tools/gen_icon.py 從 IconResource 的 SVG 拆的），
+ * 品牌圖（docs/DEVELOPMENT.md「品牌圖跟著文字動」）：預設桌面圖示的四個圖層原樣疊起來（tools/gen_icon.py 從 IconResource 的 SVG 拆的），
  * 天空、山脊、牙冠，大地在最上層。[ridge]、[crown] 是下沉的比例（0＝原位＝預設圖示，1＝整個沉在大地後面），在 graphicsLayer 裡讀。
  * 牙冠不往上超過原位：原圖牙冠的底只比大地上緣低一點，往上會露出一條縫，所以過衝只留在往下那一邊。
  */
@@ -580,7 +580,7 @@ private const val KNOW_Q2_LAG_MS = 120L
 private const val KNOW_DUCK = 0.12f
 
 /**
- * N1「你知道怎么刷牙、怎么护牙吗？」（Prob11-2；README「品牌圖跟著文字動」）：上方是和 N0 同一個品牌圖，
+ * N1「你知道怎么刷牙、怎么护牙吗？」（Prob11-2；docs/DEVELOPMENT.md「品牌圖跟著文字動」）：上方是和 N0 同一個品牌圖，
  * 牙冠縮一下再探出來，頭頂冒出一大一小兩個問號（好奇、關注）。只在開場播一次（[play]）；沒播時直接是問號已經冒出來的樣子。
  * 圖是裝飾，讀屏只讀問題。
  */
@@ -795,7 +795,7 @@ private fun Options(labels: List<String>, selected: Int, onPick: (Int) -> Unit) 
 }
 
 /**
- * 作息題：起床、入睡、不想回答放在同一組分段清單裡，和其他題的選項同一套容器、形狀、字級、選取方式（README「開場一致性」）。
+ * 作息題：起床、入睡、不想回答放在同一組分段清單裡，和其他題的選項同一套容器、形狀、字級、選取方式（docs/DEVELOPMENT.md「開場一致性」）。
  * - 起床、入睡：點整列打開 MD3 時間選擇器；時間在右邊（titleMedium、primary，和「我的 → 作息」一樣）。
  * - 前置圖示讓兩列的文字和「不想回答」的單選按鈕對齊（leading 一律 24dp）。
  * - 選了「不想回答」時，時間兩列停用。
@@ -834,7 +834,7 @@ private fun TimesGroup(wake: String, bed: String, noAnswer: Boolean, onOpen: (St
 }
 
 /**
- * N4R。兩張卡的右下角各有一組類別圖示（README「類別圖示」，Prob06-2）：
+ * N4R。兩張卡的右下角各有一組類別圖示（docs/DEVELOPMENT.md「類別圖示」，Prob06-2）：
  * 「你已经做得不错的」＝評估結果的植物圖示（Cookie4Sided），「最值得先做的一件事」＝那件事的類別。
  * [marksOn] 之前先藏著：最後一題的「下一步」會飛進「最值得先做的一件事」的角落（M2），到了才換成卡片自己的圖示，
  * 另一張晚 60ms 出現。[onStepCard] 回報那張卡的位置。
@@ -901,7 +901,7 @@ private const val ROWS_AT_MS = 210
 
 /**
  * 「你的第一件事」對應哪一列（標亮）：甜的三題 → 第三列；睡前、熬夜、继续保持（今晚刷完只喝白开水）→ 第二列；怎麼刷牙 → 第一列。
- * 牙线（C2）、含氟牙膏（C3）四列都沒講到，不標（README 待確認）。
+ * 牙线（C2）、含氟牙膏（C3）四列都沒講到，不標（docs/DEVELOPMENT.md 待確認）。
  */
 private fun firstRow(r: Assessment.Result?): Int? = when {
     r == null -> null
@@ -978,7 +978,7 @@ private const val STAGGER_MS = 60
 private val JOURNEY_TILE = 64.dp
 
 /**
- * N5 下半頁：桌面圖示旅程（README「桌面圖示旅程」；連續記錄 7／14／30 天換桌面圖示，LauncherIcon.kt）。
+ * N5 下半頁：桌面圖示旅程（docs/DEVELOPMENT.md「桌面圖示旅程」；連續記錄 7／14／30 天換桌面圖示，LauncherIcon.kt）。
  * 第一格＝現在的預設圖示：牙冠從格子上方的天空掉下來，落在大地上（動效 M3）。slow spatial 會微微過衝再回到地面，有份量但不彈跳、不震畫面；
  * 大地的圖層在牙冠上面，所以落地後就是「根植於大地」的預設圖示。
  * 後三格只賣關子（Prob12）：同樣大小、同樣形狀的空格，中間一個問號，不寫天數，也不出現之後的圖示（換的那天才揭曉）。晚一點、每格晚 60ms 淡入。
@@ -1062,7 +1062,7 @@ private fun placed(size: Float, left: Float, top: Float) = android.graphics.Matr
 }
 
 /**
- * 小測右下角的類別圖示 ↔「下一步」：同一個形狀（每一類一個形狀，README「類別圖示」）。
+ * 小測右下角的類別圖示 ↔「下一步」：同一個形狀（每一類一個形狀，docs/DEVELOPMENT.md「類別圖示」）。
  * 平常是右下角的形狀（primary-container、0.4），選了答案變形成按鈕的膠囊（不透明、按鈕的顏色），變好之後按鈕本身淡入、形狀藏起來。
  * 換題時膠囊變回下一類的形狀。離開小測時整組淡出（[present]），不在第一幀就消失。
  * [docking]（M2）：最後一題按「下一步」之後，膠囊縮小、變成那件事的形狀，飛進結果卡片的右下角，到了再換成卡片自己的圖示。

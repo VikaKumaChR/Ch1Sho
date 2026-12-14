@@ -116,7 +116,7 @@ fun Ch1ShoRoot(vm: AppViewModel) {
     var navHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
 
-    // 主題色：開場跟著評估；睡前和熬夜後護理的計時頁用同一個種子色的深色版（README「刷牙計時 → 睡前的深色版」）；其他是今天完成幾輪
+    // 主題色：開場跟著評估；睡前和熬夜後護理的計時頁用同一個種子色的深色版（docs/DEVELOPMENT.md「刷牙計時 → 睡前的深色版」）；其他是今天完成幾輪
     val scheme = when {
         onOobe -> oobeScheme ?: stageScheme
         onBrush && brushDark -> StageSchemesDark.all[Records.themeState(st)]
@@ -127,7 +127,7 @@ fun Ch1ShoRoot(vm: AppViewModel) {
         CompositionLocalProvider(LocalSnackbar provides snackbar) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
                 // 一週的進度只在背景的水波，而且只在第一層、看紀錄的兩頁：今天（水面會動）、日曆（靜止）。
-                // 卡冊、2 週回顧、計時頁是第二層或任務中的頁面，我的、開場也不放（README「水波的使用範圍」）。
+                // 卡冊、2 週回顧、計時頁是第二層或任務中的頁面，我的、開場也不放（docs/DEVELOPMENT.md「水波的使用範圍」）。
                 if (tab == 0 || tab == 1) {
                     val week = Records.weekLevel(d, now)
                     WaterBackground(week, week >= 1f - 1e-6f, animated = tab == 0, base = with(density) { navHeight.toDp() })

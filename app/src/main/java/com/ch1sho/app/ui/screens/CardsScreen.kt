@@ -60,7 +60,7 @@ import com.ch1sho.app.ui.Sym
 /**
  * 卡冊（小程式 pages/cards）：只列出已經完整解鎖的「你知道吗」；還沒解鎖的不顯示、也不提示怎麼解鎖。
  * 從「我的」進來。收集數量只在「我的」的卡冊入口顯示，分頁標籤不再重複。出處只在這裡（點開某張卡才看得到）。
- * 第二層的頁面，不放一週進度的水波（README「水波的使用範圍」）。
+ * 第二層的頁面，不放一週進度的水波（docs/DEVELOPMENT.md「水波的使用範圍」）。
  */
 @Composable
 fun CardsScreen(d: AppData, now: Long, app: AppActions) {
@@ -89,7 +89,7 @@ fun CardsScreen(d: AppData, now: Long, app: AppActions) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // 類別圖示：右下角，形狀＝分類、圖示＝這張卡的主題；沒有前置圖示——兩個都放會講同一件事（README「類別圖示」，Prob10）
+            // 類別圖示：右下角，形狀＝分類、圖示＝這張卡的主題；沒有前置圖示——兩個都放會講同一件事（docs/DEVELOPMENT.md「類別圖示」，Prob10）
             list.forEach { c ->
                 DecoratedCard(mark = cardShape(c.cat) to Cards.badge(c.id), outlined = true, onClick = { detail = c.id }) {
                     Text(stringResource(c.title), style = MaterialTheme.typography.titleMedium)

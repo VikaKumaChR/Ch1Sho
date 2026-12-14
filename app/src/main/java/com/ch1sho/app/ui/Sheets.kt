@@ -135,7 +135,7 @@ fun BackfillSheet(label: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
 }
 
 /**
- * 表單裡的一行核取（開場 N2 的年齡、補記面板的確認）：和首頁、開場選項同一個元件 [ControlListItem]（README「清單與核取」），
+ * 表單裡的一行核取（開場 N2 的年齡、補記面板的確認）：和首頁、開場選項同一個元件 [ControlListItem]（docs/DEVELOPMENT.md「清單與核取」），
  * 自己是一組（只有一列）；左右內距 16dp，勾了只換容器色，核取方塊不會貼邊（Prob08）。
  */
 @Composable

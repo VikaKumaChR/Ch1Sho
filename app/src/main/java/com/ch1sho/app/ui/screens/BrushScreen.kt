@@ -101,7 +101,7 @@ private const val TOTAL_MS = 120_000L
 private const val RING = 248f // dp，和小程式一樣
 
 /**
- * 計時環的波浪（README「波浪參數」）：
+ * 計時環的波浪（docs/DEVELOPMENT.md「波浪參數」）：
  * - 官方預設的波長 15dp 是給 48dp 的指示器用的（WaveSize token）；放到 248dp 會變成約 51 個波，看起來像鋸齒（Prob04-2）。
  *   MD3 progress indicators guidelines：波形要跟著尺寸縮放、不同尺寸比例一樣，
  *   所以波長按尺寸放大，讓一圈和 48dp 時一樣約 9 個波。
@@ -115,7 +115,7 @@ private val calmAmplitude: (Float) -> Float = { p -> if (p <= 0.1f || p >= 0.95f
 /** MD3 standard easing（md.sys.motion.easing.standard；material3 1.5.0 MotionTokens.EasingStandardCubicBezier） */
 private val StandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
-/** 輪到的象限呼吸時最暗的透明度：低於這個值，淺色主題的對比會掉到 3:1 以下（README「刷牙計時」對比表） */
+/** 輪到的象限呼吸時最暗的透明度：低於這個值，淺色主題的對比會掉到 3:1 以下（docs/DEVELOPMENT.md「刷牙計時」對比表） */
 private const val ACTIVE_MIN_ALPHA = 0.7f
 
 /** MD3 extra-long4 = 1000ms：給不需要使用者操作的環境動效（ambient transitions） */
@@ -159,7 +159,7 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
     val start = remember { Records.checkLate(Records.ensureStart(d, loadNow), loadNow) }
     val stage = remember { stageFor(start, loadNow) }
     val title = stringResource(stageLabel(stage))
-    // 睡前和熬夜後護理的計時頁用深色版（App.kt 換色票；README「刷牙計時 → 睡前的深色版」）
+    // 睡前和熬夜後護理的計時頁用深色版（App.kt 換色票；docs/DEVELOPMENT.md「刷牙計時 → 睡前的深色版」）
     SideEffect { onDark(stage == "bedtime" || stage == "late") }
     val haptics = remember { BrushHaptics(context) }
     val canBackfill = remember { stage in Records.backfillable(start, loadNow) }
@@ -269,7 +269,7 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
     val progress = elapsed.toFloat() / TOTAL_MS
     val zones = stringArrayResource(R.array.zones)
     val cs = MaterialTheme.colorScheme
-    // 計時頁是任務中的頁面，不放一週進度的水波（README「水波的使用範圍」）
+    // 計時頁是任務中的頁面，不放一週進度的水波（docs/DEVELOPMENT.md「水波的使用範圍」）
     // 外層的 Scaffold 是透明的，沒給內容色（預設黑色）；睡前的深色版要明確用 onSurface，不然沒指定顏色的字（你知道吗）會是黑字
     CompositionLocalProvider(LocalContentColor provides cs.onSurface) {
     Box(Modifier.fillMaxSize()) {
@@ -315,7 +315,7 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
                     }
                 }
                 Gap(16.dp)
-                // 換區的文字移到計時環下面（不壓在象限上）；和象限高亮講同一件事，要不要只留給讀屏見 README 待確認
+                // 換區的文字移到計時環下面（不壓在象限上）；和象限高亮講同一件事，要不要只留給讀屏見 docs/DEVELOPMENT.md 待確認
                 if (phase == "running" || phase == "paused") {
                     // 第一區「先刷右上」（一開始沒有東西可以換），之後「换到…」
                     Text(
@@ -420,7 +420,7 @@ fun BrushScreen(d: AppData, route: BrushRoute, app: AppActions, onDark: (Boolean
 /**
  * 這一輪要揭示的那段拆成句子（以。！？；結尾，後面的引號、括號跟著前一句），每句的字元範圍（在 chars＋tip 裡）和出現時間。
  * 一句一句對齊換區：0:00、0:30、1:00、1:30；最後一句（第三輪是「今天可以试试」那句）和勾一起（＝TOTAL_MS）。
- * 句子比 5 句多：最後一句照樣和勾一起，其他平均分到四個換區。只有一句：只在刷滿時出現（README「刷牙計時 → 你知道吗的節奏」）。
+ * 句子比 5 句多：最後一句照樣和勾一起，其他平均分到四個換區。只有一句：只在刷滿時出現（docs/DEVELOPMENT.md「刷牙計時 → 你知道吗的節奏」）。
  */
 private fun dykUnits(dyk: Dyk): List<Pair<IntRange, Long>> {
     val ranges = mutableListOf<IntRange>()
@@ -500,7 +500,7 @@ private fun DykBlock(dyk: Dyk, elapsed: Long, early: Boolean, doneOk: Boolean, k
 }
 
 /**
- * 換區的方位（README「計時器方位」）：照 Prob04-1 的十字，把計時環裡面分成四個象限。
+ * 換區的方位（docs/DEVELOPMENT.md「計時器方位」）：照 Prob04-1 的十字，把計時環裡面分成四個象限。
  * - 順序和文字一樣：右上 → 右下 → 左下 → 左上，每 30 秒換一次；剛好和進度環走過的那四分之一對齊。
  * - 「右上」是使用者自己的右上（看著螢幕的方向），畫面不做鏡像。
  * - 形狀是 MaterialShapes 的 Fan（四分之一圓、圓角），旋轉 90° 放到四個象限；位置全部從這個元件實際的尺寸算，不寫死座標。

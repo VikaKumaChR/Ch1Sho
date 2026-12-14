@@ -55,7 +55,7 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) = Text(
 )
 
 /**
- * 專案裡唯一的「有核取方塊或單選按鈕的列」（README「清單與核取」）：M3 Expressive SegmentedListItem。
+ * 專案裡唯一的「有核取方塊或單選按鈕的列」（docs/DEVELOPMENT.md「清單與核取」）：M3 Expressive SegmentedListItem。
  * - 左右內距照 ListItem 預設的 16dp（ListItemDefaults.ContentPadding），選取時只換容器色、位置不變。
  * - [control] 只顯示狀態（Checkbox／RadioButton 的 onClick＝null，一律 24dp），點擊交給整列：觸控範圍是整列。
  * - [checked]＝核取（官方 checked 版本，讀屏是可切換的）；[selected]＝單選（官方 selected 版本）；都沒有＝一般可點的列（例如作息的時間列）。
@@ -147,7 +147,7 @@ fun IconArt(
 /** 類別圖示整組向左傾斜的角度（和開場原本的類別圖示一樣） */
 const val MARK_TILT = -15f
 
-/** 卡片上的類別圖示：72dp，往右、往下推出 16dp，讓卡片的圓角切掉一塊（README「類別圖示」） */
+/** 卡片上的類別圖示：72dp，往右、往下推出 16dp，讓卡片的圓角切掉一塊（docs/DEVELOPMENT.md「類別圖示」） */
 val MARK_SIZE = 72.dp
 val MARK_BLEED = 16.dp
 
@@ -170,7 +170,7 @@ fun cardShape(cat: String): RoundedPolygon = when (cat) {
 }
 
 /**
- * 一組類別圖示（README「類別圖示」，Prob10）：形狀和圖示是一組，一起向左傾斜 15°、一起半透明。
+ * 一組類別圖示（docs/DEVELOPMENT.md「類別圖示」，Prob10）：形狀和圖示是一組，一起向左傾斜 15°、一起半透明。
  * 圖示在形狀裡偏左上（中心在 0.45、0.4），露在卡片圓角沒切掉的那一塊。顏色由呼叫的地方給（卡片上＝內容色的 10%／36%）。
  * 是裝飾，讀屏不讀。
  */
@@ -214,7 +214,7 @@ const val MARK_SHAPE_ALPHA = 0.10f
 const val MARK_ICON_ALPHA = 0.36f
 
 /**
- * 卡片裝飾規格（README「類別圖示」）：
+ * 卡片裝飾規格（docs/DEVELOPMENT.md「類別圖示」）：
  * - [leading]：標題前的引導圖示（24dp，onSurfaceVariant），說「這張卡是什麼」，例如须知＝info。
  * - [mark]：右下角的類別圖示（形狀＋圖示），說「內容講什麼」；在文字下面那一層，不碰到文字的起點。
  * - 同一張卡的前置圖示和類別圖示不能講同一件事；會重複時只留一個。

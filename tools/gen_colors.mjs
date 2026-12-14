@@ -2,8 +2,8 @@
 // 所以 Android 和小程式的顏色完全一樣。
 // - 首頁（今天完成幾輪）：SchemeTonalSpot、contrast 0。s0 土壤棕／s1 麥稈金（小程式第三輪的提案色）／s2 新芽黃綠／s3 溫暖綠／s4 薄荷綠（3 輪且熬夜）
 // - 開場（OOBE）：SchemeFidelity、contrast 0。gray 中性灰／good 黃綠／watch 黃／risk 茶棕
-// 首頁另外產生同一組種子色的深色版（StageSchemesDark）：只給睡前和熬夜後護理的計時頁用（README「刷牙計時 → 睡前的深色版」）。
-// 其他頁面仍只有淺色（深色主題列在 README 待確認）。
+// 首頁另外產生同一組種子色的深色版（StageSchemesDark）：只給睡前和熬夜後護理的計時頁用（docs/DEVELOPMENT.md「刷牙計時 → 睡前的深色版」）。
+// 其他頁面仍只有淺色（深色主題列在 docs/DEVELOPMENT.md 待確認）。
 // 用法：cd tools && npm install && npm run gen:colors
 import { writeFileSync } from 'node:fs';
 import {

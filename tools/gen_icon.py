@@ -237,13 +237,13 @@ def stage(st):
 
 
 def brand_layers():
-    """開場和 N5 用的品牌圖分層（README「文字動效與自稱」、動效 M3）：預設圖示的前景拆成牙冠、大地兩個檔，
+    """開場和 N5 用的品牌圖分層（docs/DEVELOPMENT.md「文字動效與自稱」、動效 M3）：預設圖示的前景拆成牙冠、大地兩個檔，
     給「牙齒山從天上掉下來、扎根在大地」用。只是把同一個 SVG 的圖層分開轉，路徑和顏色原樣，座標和前景層一樣。"""
     st = STAGES[0]
     layers = read_svg(st["svg"])
     bg = layers["00-background"][0]["fill"]
     return [
-        # 開場 N0、N1 的品牌圖動效（README「品牌圖跟著文字動」）：天空、山脊也拆開，山脊和牙冠才能各自從大地裡升起
+        # 開場 N0、N1 的品牌圖動效（docs/DEVELOPMENT.md「品牌圖跟著文字動」）：天空、山脊也拆開，山脊和牙冠才能各自從大地裡升起
         write("drawable/brand_sky.xml", vector(st["svg"], "",
               "品牌圖：預設圖示的天空（00-background 鋪滿 108dp）；座標和 ic_launcher_background 一樣", bleed=bg)),
         write("drawable/brand_ridge.xml", vector(st["svg"], paths(layers, ["01-ridge"]),

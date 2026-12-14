@@ -88,7 +88,7 @@ object Assessment {
 
     /**
      * stepId：「最值得先做的一件事」來自哪一題（R1＝熬夜那一條；null＝都做得不錯，step 是「继续保持」）。
-     * stepCat：那一題的類別，用來挑結果卡片上的類別圖示（README「類別圖示」）；「继续保持」講的是睡前只喝白开水，算 night。
+     * stepCat：那一題的類別，用來挑結果卡片上的類別圖示（docs/DEVELOPMENT.md「類別圖示」）；「继续保持」講的是睡前只喝白开水，算 night。
      */
     data class Result(
         val level: String,

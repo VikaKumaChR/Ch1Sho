@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   介面文字（简体中文、大陆用语），照小程序定稿的文案（Widget/miniprogram/pages、components）。
-  标了「平台」的几条：原文写的是微信、小程序或云端提醒，在 Android 上不成立，只换掉平台用语（README「平台文案对照」）。
+  标了「平台」的几条：原文写的是微信、小程序或云端提醒，在 Android 上不成立，只换掉平台用语（docs/DEVELOPMENT.md「平台文案对照」）。
   卡片、小测、出处、开场的文字在 content_*.xml（tools/import_content.mjs 原样产生）。
 -->
 <resources>
@@ -224,7 +224,7 @@
     <string name="n4r_ok">好，就从这件事开始</string>
     <string name="n4r_more">看看其他建议</string>
     <string name="n4r_less">收起</string>
-    <!-- App 自稱「我」（README「文字動效與自稱」） -->
+    <!-- App 自稱「我」（docs/DEVELOPMENT.md「文字動效與自稱」） -->
     <string name="n5_title">我会这样陪你</string>
     <!-- 接上結果頁的「好，就从这件事开始」；%1$s＝「最值得先做的一件事」那句 -->
     <string name="n5_first">你的第一件事：%1$s</string>
@@ -232,7 +232,7 @@
     <string name="n5_2">睡前刷完，让牙齿只和白开水一起过夜</string>
     <string name="n5_3">每杯甜饮、每次甜食，都替牙齿记下来</string>
     <string name="n5_4">刷牙时，牙齿会悄悄告诉你一个小秘密</string>
-    <!-- N5 下半頁的桌面圖示旅程（動效 M3；文案待確認，README 待確認） -->
+    <!-- N5 下半頁的桌面圖示旅程（動效 M3；文案待確認，docs/DEVELOPMENT.md 待確認） -->
     <string name="journey_title">连续记录，牙齿也会延续你的美好</string>
     <string name="journey_now">现在</string>
     <string name="n6_late_title">这么晚还没睡呀，辛苦了</string>

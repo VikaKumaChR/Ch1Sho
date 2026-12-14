@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Android 12 起的備份規則。齿守的紀錄（含護牙小測答案、甜飲甜食）預設只存在這台手機：
-  雲端備份和換機傳輸都不帶走（README 待確認「系統備份」）。Android 11 以下由 allowBackup="false" 關掉。
+  雲端備份和換機傳輸都不帶走（docs/DEVELOPMENT.md 待確認「系統備份」）。Android 11 以下由 allowBackup="false" 關掉。
 -->
 <data-extraction-rules>
     <cloud-backup>

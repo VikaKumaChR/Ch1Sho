@@ -28,7 +28,7 @@ ICONS = [
     ("cake", "fill1"), ("bedtime", "fill1"), ("schedule", "fill1"), ("accessibility_new", "default"),
     # 評估結果的圖示（植物的三個階段，RESULT_ICONS）
     ("psychiatry", "fill1"), ("potted_plant", "fill1"), ("local_florist", "fill1"),
-    # 卡片裝飾規格（README「卡片裝飾」）：須知的前置圖示、2 週回顧的徽章和數字列
+    # 卡片裝飾規格（docs/DEVELOPMENT.md「卡片裝飾」）：須知的前置圖示、2 週回顧的徽章和數字列
     ("info", "default"), ("compare_arrows", "default"), ("water_drop", "default"),
     # 開場作息：起床、入睡兩列的前置圖示（入睡用下面的 bedtime；和「不想回答」的單選按鈕對齊）
     ("wb_sunny", "default"),
@@ -37,7 +37,7 @@ ICONS = [
     ("cookie", "default"), ("nutrition", "default"), ("science", "default"), ("event_repeat", "default"),
     ("gesture", "default"), ("local_drink", "default"), ("stethoscope", "default"), ("face", "default"),
     ("medical_services", "default"), ("bedtime", "default"),
-    # 開場 N1 牙齒山冒出的問號、N5 旅程賣關子的問號格（README「品牌圖跟著文字動」「桌面圖示旅程」）
+    # 開場 N1 牙齒山冒出的問號、N5 旅程賣關子的問號格（docs/DEVELOPMENT.md「品牌圖跟著文字動」「桌面圖示旅程」）
     ("question_mark", "default"),
     # N5 第四列（牙齿会悄悄告诉你一个小秘密）的徽章
     ("chat_bubble", "default"),

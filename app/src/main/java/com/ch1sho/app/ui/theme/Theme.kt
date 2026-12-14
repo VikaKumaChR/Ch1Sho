@@ -34,7 +34,7 @@ private fun rememberReducedMotion(): Boolean {
 
 /**
  * 齿守的主題：M3 Expressive（MaterialExpressiveTheme＋MotionScheme.expressive()）。
- * - 顏色：固定的種子色產生的色票（Schemes.kt）。沒有用 Android 12 的動態取色：動態取色會蓋掉主題色「今天完成幾輪」的意義（README 待確認）。
+ * - 顏色：固定的種子色產生的色票（Schemes.kt）。沒有用 Android 12 的動態取色：動態取色會蓋掉主題色「今天完成幾輪」的意義（docs/DEVELOPMENT.md 待確認）。
  * - 換色（例如刷完一輪）用 motionScheme 的 slow effects 過渡，和小程式的背景色過渡一樣慢慢換。
  * - 形狀：MD3 預設 Shapes；卡片和面板的圓角跟著元件的預設值。
  */

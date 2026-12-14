@@ -11,7 +11,7 @@ object Stages {
     const val MIN_SEC = 120 // 每次至少兩分鐘（CN-NHC26-1）
     val ALL = listOf("morning", "midday", "bedtime") // 「一天三次」
     /**
-     * 每日階段的開放時間全部從開場填的作息算，不寫死鐘點（README「每日階段與提前開始」）；沒回答作息題＝預設 07:30／23:30。
+     * 每日階段的開放時間全部從開場填的作息算，不寫死鐘點（docs/DEVELOPMENT.md「每日階段與提前開始」）；沒回答作息題＝預設 07:30／23:30。
      * 用預設作息算出來剛好是小程式的 11:00 和 18:00；Prob09：小程式的睡前固定 18:00、提前固定 3 小時，都沒用到入睡時間。
      */
     private const val MIDDAY_AFTER_WAKE_MIN = 210 // 午間：起床後 3.5 小時

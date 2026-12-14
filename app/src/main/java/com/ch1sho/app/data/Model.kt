@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * 齿守在手機上的全部資料：一份 JSON 文件，存在 DataStore（data/Store.kt），只在本機。
- * 欄位名稱和小程式的本機儲存（tk.v1.* 的 key 與欄位）一致，之後要做「小程式資料匯入」時可以直接對應（README 待確認）。
+ * 欄位名稱和小程式的本機儲存（tk.v1.* 的 key 與欄位）一致，之後要做「小程式資料匯入」時可以直接對應（docs/DEVELOPMENT.md 待確認）。
  * 資料結構要升級時：把 [CURRENT_VERSION] 加一，在 Store.kt 的 migrate() 寫轉換。
  */
 @Serializable
@@ -97,7 +97,7 @@ data class OobeState(
     val waitFirstBrush: Boolean = false,
     /** 抽到的開場版本 a／b（回到開場還是同一個） */
     val opening: String? = null,
-    /** 開場金句的打字效果播過了（只播一次；README「文字動效與自稱」）。不是個人資料，只是開場進度 */
+    /** 開場金句的打字效果播過了（只播一次；docs/DEVELOPMENT.md「文字動效與自稱」）。不是個人資料，只是開場進度 */
     val openingTyped: Boolean = false,
 )
 
