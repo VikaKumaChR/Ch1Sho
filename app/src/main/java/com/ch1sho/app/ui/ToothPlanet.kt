@@ -44,7 +44,8 @@ import kotlin.math.sin
  * - 筆壓：依筆速重新取點，再交給 perfect-freehand 模擬筆壓（快的地方細、轉彎處粗；最細不小於 1.5px）。
  * - 線條顫動：預先畫好 3 張，每秒 12 張輪流換；手畫的不平只在小尺度（每 4 個點一個起伏、約 0.6px）。
  * - 運動只做剛體：星球和環一起上下浮動 3px（sine ease-in-out），不縮放；衛星 8 秒一圈，每半圈一段 back 緩動（慢起、加速、慢停、微微衝過頭）。
- * - 水位到一半（或全滿）星球和衛星才出現：0.9 秒淡入、從下面浮上來 14dp；之前水裡只有三顆像水母一樣游的牙齒。
+ * - 水位不到一半：水裡只有三顆像水母一樣游的牙齒。到一半（或全滿）：換成星球和衛星，游泳的牙齒不在了
+ *   （小程式第九輪 2026-12-13 的修正）。換的時候兩種不同時出現：離開的先淡出 0.3 秒，進來的再淡入 0.9 秒；星球淡入時從下面浮上來 14dp。
  * - 頁面不在前景（或面板打開、[running] 為 false）時暫停；系統移除動畫時只畫一張靜止的畫面。
  * 尺寸以 dp 計算（＝小程式的 CSS px），畫的時候整個乘上螢幕密度。
  */
@@ -56,7 +57,8 @@ private const val FLOAT = 3f
 private const val GHOST_SHIFT = 2f
 private const val SAT_SIZE = 0.19f
 private const val SHOW_AT = 0.5f
-private const val FADE_MS = 900
+private const val OUT_MS = 300 // 換畫面：原來的先淡出……
+private const val IN_MS = 900 // ……淡完了，新的才淡入
 private const val RISE = 14f
 private const val STILL_AT = 2f
 
@@ -113,7 +115,7 @@ private fun satAngle(t: Float): Float {
     return PI.toFloat() * (half + Sketch.back(x - half)) + 0.6f
 }
 
-private fun DrawScope.drawPlanet(sc: Scene, t: Float, color: Color, alpha: Float, dy: Float, behind: DrawScope.() -> Unit) {
+private fun DrawScope.drawPlanet(sc: Scene, t: Float, color: Color, alpha: Float, dy: Float) {
     val take = sc.takes[((floor(t * BOIL_FPS).toInt() % TAKES) + TAKES) % TAKES]
     val u = Sketch.frac(t / CYCLE)
     val bob = -FLOAT * (0.5f - 0.5f * cos(TAU * u))
@@ -136,10 +138,9 @@ private fun DrawScope.drawPlanet(sc: Scene, t: Float, color: Color, alpha: Float
             }
         }
     }
-    // 環的後半圈 → 後面的衛星 →（水母牙齒）→ 挖空星球裡面 → 星球 → 環的前半圈 → 前面的衛星
+    // 環的後半圈 → 後面的衛星 → 挖空星球裡面 → 星球 → 環的前半圈 → 前面的衛星
     translate(sc.cx, cy) { rotate(sc.tilt * deg, Offset.Zero) { drawPath(take.ringBack, color, alpha = 0.45f * alpha) } }
     if (!front) drawSat()
-    behind()
     translate(sc.cx, cy) {
         drawPath(sc.body, Color.Black, alpha = alpha, blendMode = BlendMode.DstOut)
         take.ghost.forEach { drawPath(it, color, alpha = 0.35f * alpha) }
@@ -238,7 +239,7 @@ private fun lanes(a: Band?): List<Band>? {
     }
 }
 
-private fun DrawScope.drawJelly(bands: List<Band>?, t: Float, color: Color) {
+private fun DrawScope.drawJelly(bands: List<Band>?, t: Float, color: Color, alpha: Float) {
     bands ?: return
     for (i in 2 downTo 0) { // 遠的（小的）先畫，近的蓋在上面
         val sw = SWIMMERS[i]
@@ -262,7 +263,7 @@ private fun DrawScope.drawJelly(bands: List<Band>?, t: Float, color: Color) {
         val path = Sketch.penPath(Sketch.overshoot(Sketch.openPart(loop, 0.03f, 1.01f), b.size * 0.06f), 70, 0.6f)
         val seed = 601f + i * 31 + (floor(t * BOIL_FPS).toInt() % TAKES) * 7
         val outline = Freehand.path(Freehand.outline(Sketch.rough(path, seed, ROUGH * 0.6f), Freehand.Opts(size = 1.7f)))
-        translate(x, y) { rotate(tilt * 180f / PI.toFloat(), Offset.Zero) { drawPath(outline, color, alpha = sw.alpha) } }
+        translate(x, y) { rotate(tilt * 180f / PI.toFloat(), Offset.Zero) { drawPath(outline, color, alpha = sw.alpha * alpha) } }
     }
 }
 
@@ -274,11 +275,21 @@ private fun DrawScope.drawJelly(bands: List<Band>?, t: Float, color: Color) {
 fun ToothPlanet(modifier: Modifier, color: Color, water: Float, full: Boolean, waterTop: Float?, running: Boolean) {
     val reduced = LocalReducedMotion.current
     val wanted = full || water >= SHOW_AT - 1e-6f
-    // 星球出不出現：元件剛放上來時照水位直接畫，不重播淡入；之後越過一半才淡入／淡出（ease-out cubic）
-    val shown = remember { Animatable(if (wanted) 1f else 0f) }
+    // 星球和游泳的牙齒各自的透明度，同一時間最多一個不是 0。元件剛放上來時照水位直接畫，不重播；
+    // 之後越過一半才換：離開的從當下的透明度淡出（先慢後快），淡完了進來的再淡入（ease-out cubic）。
+    // 換到一半又換回來，兩層都從當下的透明度接著動，還是不會同時出現。
+    val planetA = remember { Animatable(if (wanted) 1f else 0f) }
+    val swimA = remember { Animatable(if (wanted) 0f else 1f) }
     LaunchedEffect(wanted, reduced) {
-        if (reduced) shown.snapTo(if (wanted) 1f else 0f)
-        else shown.animateTo(if (wanted) 1f else 0f, tween(FADE_MS, easing = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)))
+        val leaving = if (wanted) swimA else planetA
+        val coming = if (wanted) planetA else swimA
+        if (reduced) {
+            leaving.snapTo(0f)
+            coming.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (leaving.value > 0f) leaving.animateTo(0f, tween((OUT_MS * leaving.value).toInt(), easing = { it * it }))
+        coming.animateTo(1f, tween(IN_MS, easing = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)))
     }
     var t by remember { mutableFloatStateOf(0f) }
     var scene by remember { mutableStateOf<Scene?>(null) }
@@ -297,10 +308,11 @@ fun ToothPlanet(modifier: Modifier, color: Color, water: Float, full: Boolean, w
         val bands = lanes(region(w, h, sc, waterTop?.div(density)))
         val tp = if (reduced) STILL_AT else t
         val tj = if (reduced) JELLY_STILL_AT else t
-        val a = shown.value
+        val pa = planetA.value
+        val ja = swimA.value
         scale(density, density, Offset.Zero) {
-            if (a > 0.003f) drawPlanet(sc, tp, color, a, (1 - a) * RISE) { drawJelly(bands, tj, color) }
-            else drawJelly(bands, tj, color)
+            if (pa > 0.003f) drawPlanet(sc, tp, color, pa, (1 - pa) * RISE)
+            if (ja > 0.003f) drawJelly(bands, tj, color, ja)
         }
     }
 }
