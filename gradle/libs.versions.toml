@@ -1,5 +1,5 @@
 # 版本都查過官方 Maven（dl.google.com、repo.maven.apache.org）2026-12-12 的最新穩定版。
-# 全部依賴都不需要 Google Play 服務（見 README「依賴清單」）。
+# 全部依賴都不需要 Google Play 服務（見 docs/DEVELOPMENT.md「依賴」）。
 [versions]
 agp = "9.5.3"
 kotlin = "2.5.0"

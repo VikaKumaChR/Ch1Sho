@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        // 上架前要確認的 applicationId（README 待確認）；上架後不能再改
+        // 上架前要確認的 applicationId（docs/DEVELOPMENT.md 待確認）；上架後不能再改
         applicationId = "com.ch1sho.app"
         minSdk = 24
         targetSdk = 36
